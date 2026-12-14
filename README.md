@@ -335,7 +335,7 @@ No app-open ads: people open the app to check that it works, and an ad there is 
 * A privacy policy URL is required (notification access, ads). The policy is built into the app (Settings → *Privacy policy*, and a link under the onboarding *Continue* button), in English and Urdu. The same text is in `docs/privacy_policy.html` for the Play Console:
   1. Fill in `lib/app/app_info.dart` (developer name, contact email, policy URL).
   2. Run `dart run tool/generate_privacy_html.dart`. A test fails if the HTML is out of date.
-  3. Upload `docs/privacy_policy.html` to any public web address (for example GitHub Pages or Google Sites) and enter that URL under Play Console → App content → Privacy policy.
+  3. The policy is published with GitHub Pages (repository Settings → Pages → *Deploy from a branch*, `main`, `/docs`) at https://zuhaib009.github.io/voice_payment_alert_app/privacy_policy.html. Enter that URL under Play Console → App content → Privacy policy. Pushing to `main` updates the page.
   The text lives in `lib/l10n/privacy_policy_content.dart`; update it if the app starts reading or sharing anything new.
 
 ---

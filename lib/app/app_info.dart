@@ -12,7 +12,8 @@ abstract final class AppInfo {
 
   /// Where docs/privacy_policy.html is published (enter the same URL in the
   /// Play Console → App content → Privacy policy).
-  static const privacyPolicyUrl = 'https://example.com/privacy_policy.html';
+  static const privacyPolicyUrl =
+      'https://zuhaib009.github.io/voice_payment_alert_app/privacy_policy.html';
 
   /// Date this version of the policy takes effect.
   static const policyEffectiveDate = '14 December 2026';
