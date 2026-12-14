@@ -12,8 +12,15 @@ val newBuildDir: Directory =
 rootProject.layout.buildDirectory.value(newBuildDir)
 
 subprojects {
-    val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
-    project.layout.buildDirectory.value(newSubprojectBuildDir)
+    // Plugins are built from the pub cache. On Windows that is usually on C:
+    // while the project may be on another drive (D:). Gradle cannot make a
+    // relative path between two drives ("this and base files have different
+    // roots"), so such plugins keep their default build folder next to their
+    // sources; only modules on the project's own drive use the shared build/.
+    if (project.projectDir.toPath().root == rootProject.projectDir.toPath().root) {
+        val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
+        project.layout.buildDirectory.value(newSubprojectBuildDir)
+    }
 }
 subprojects {
     project.evaluationDependsOn(":app")
