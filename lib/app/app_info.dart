@@ -8,7 +8,7 @@ abstract final class AppInfo {
 
   /// Contact address for privacy questions. Must match the Play Console
   /// developer contact email.
-  static const contactEmail = 'support@example.com';
+  static const contactEmail = 'zuhaib.hassan009@gmail.com';
 
   /// Where docs/privacy_policy.html is published (enter the same URL in the
   /// Play Console → App content → Privacy policy).
