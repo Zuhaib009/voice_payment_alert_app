@@ -1,0 +1,36 @@
+name: money_reader
+description: "Money Reader: announces incoming and outgoing transactions from Pakistani wallet and bank messages."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  # Local database. The sqflite executor uses the Android framework SQLite,
+  # the same library the native background pipeline writes with.
+  drift: ^2.35.4
+  drift_sqflite: ^2.0.1
+  intl: ^0.20.3
+  crypto: ^3.0.8
+  google_mobile_ads: ^9.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.35.3
+  build_runner: ^2.17.1
+  # In-memory databases for tests.
+  sqlite3: ^3.9.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    # Shared with the native Android pipeline (read from flutter_assets/).
+    - assets/config/
+    # Splash picture shown while the app loads.
+    - assets/branding/

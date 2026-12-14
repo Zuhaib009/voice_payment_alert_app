@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown in Android's notification-access settings when the phone is in Urdu. -->
+    <string name="notification_listener_label">وائس پیمنٹ الرٹ – لین دین کا اعلان</string>
+</resources>

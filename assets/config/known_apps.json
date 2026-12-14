@@ -1,0 +1,19 @@
+{
+  "_doc": "Apps offered as monitoring defaults when they are installed. Package names should be verified against the Play Store listing; users can add any other installed app from the Applications tab.",
+  "apps": [
+    {"package": "com.techlogix.mobilinkcustomer", "label": "JazzCash", "category": "wallet"},
+    {"package": "pk.com.telenor.phoenix", "label": "Easypaisa", "category": "wallet"},
+    {"package": "com.nayapay.app", "label": "NayaPay", "category": "wallet"},
+    {"package": "com.sadapay.app", "label": "SadaPay", "category": "wallet"},
+    {"package": "com.hbl.android.hblmobilebanking", "label": "HBL Mobile", "category": "bank"},
+    {"package": "invo8.meezan.mb", "label": "Meezan Bank", "category": "bank"},
+    {"package": "app.com.brd", "label": "UBL Digital", "category": "bank"},
+    {"package": "com.mcb.mcblive", "label": "MCB Live", "category": "bank"},
+    {"package": "com.ofss.digx.mobile.obdx.bahl", "label": "myABL", "category": "bank"},
+    {"package": "com.base.bankalfalah", "label": "Bank Alfalah Alfa", "category": "bank"},
+    {"package": "com.bop.mobile", "label": "BOP Digital", "category": "bank"},
+    {"package": "com.nbp.digital", "label": "NBP Digital", "category": "bank"},
+    {"package": "com.google.android.apps.messaging", "label": "Google Messages", "category": "sms"},
+    {"package": "com.samsung.android.messaging", "label": "Samsung Messages", "category": "sms"}
+  ]
+}

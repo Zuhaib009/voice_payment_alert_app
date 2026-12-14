@@ -1,0 +1,252 @@
+{
+  "_doc": "Shared announcement fixtures used by the Dart and Kotlin tests. 'ur' = plain Urdu spelling, 'urSpoken' = everyday spoken form used in announcements. Urdu sentences are formatted with assets/config/urdu_names.json.",
+  "numbers": [
+    {
+      "n": 0,
+      "en": "zero",
+      "ur": "صفر",
+      "urSpoken": "صفر"
+    },
+    {
+      "n": 7,
+      "en": "seven",
+      "ur": "سات",
+      "urSpoken": "سات"
+    },
+    {
+      "n": 15,
+      "en": "fifteen",
+      "ur": "پندرہ",
+      "urSpoken": "پندرہ"
+    },
+    {
+      "n": 42,
+      "en": "forty-two",
+      "ur": "بیالیس",
+      "urSpoken": "بیالیس"
+    },
+    {
+      "n": 99,
+      "en": "ninety-nine",
+      "ur": "ننانوے",
+      "urSpoken": "ننانوے"
+    },
+    {
+      "n": 100,
+      "en": "one hundred",
+      "ur": "ایک سو",
+      "urSpoken": "سو"
+    },
+    {
+      "n": 250,
+      "en": "two hundred fifty",
+      "ur": "دو سو پچاس",
+      "urSpoken": "ڈھائی سو"
+    },
+    {
+      "n": 2500,
+      "en": "two thousand five hundred",
+      "ur": "دو ہزار پانچ سو",
+      "urSpoken": "ڈھائی ہزار"
+    },
+    {
+      "n": 5000,
+      "en": "five thousand",
+      "ur": "پانچ ہزار",
+      "urSpoken": "پانچ ہزار"
+    },
+    {
+      "n": 10000,
+      "en": "ten thousand",
+      "ur": "دس ہزار",
+      "urSpoken": "دس ہزار"
+    },
+    {
+      "n": 150000,
+      "en": "one lakh fifty thousand",
+      "ur": "ایک لاکھ پچاس ہزار",
+      "urSpoken": "ڈیڑھ لاکھ"
+    },
+    {
+      "n": 2534067,
+      "en": "twenty-five lakh thirty-four thousand sixty-seven",
+      "ur": "پچیس لاکھ چونتیس ہزار سڑسٹھ",
+      "urSpoken": "پچیس لاکھ چونتیس ہزار سڑسٹھ"
+    },
+    {
+      "n": 12000000,
+      "en": "one crore twenty lakh",
+      "ur": "ایک کروڑ بیس لاکھ",
+      "urSpoken": "ایک کروڑ بیس لاکھ"
+    },
+    {
+      "n": 150,
+      "en": "one hundred fifty",
+      "ur": "ایک سو پچاس",
+      "urSpoken": "ڈیڑھ سو"
+    },
+    {
+      "n": 1200,
+      "en": "one thousand two hundred",
+      "ur": "ایک ہزار دو سو",
+      "urSpoken": "بارہ سو"
+    },
+    {
+      "n": 1500,
+      "en": "one thousand five hundred",
+      "ur": "ایک ہزار پانچ سو",
+      "urSpoken": "ڈیڑھ ہزار"
+    },
+    {
+      "n": 3500,
+      "en": "three thousand five hundred",
+      "ur": "تین ہزار پانچ سو",
+      "urSpoken": "ساڑھے تین ہزار"
+    },
+    {
+      "n": 12500,
+      "en": "twelve thousand five hundred",
+      "ur": "بارہ ہزار پانچ سو",
+      "urSpoken": "ساڑھے بارہ ہزار"
+    },
+    {
+      "n": 1050,
+      "en": "one thousand fifty",
+      "ur": "ایک ہزار پچاس",
+      "urSpoken": "ایک ہزار پچاس"
+    },
+    {
+      "n": 2550,
+      "en": "two thousand five hundred fifty",
+      "ur": "دو ہزار پانچ سو پچاس",
+      "urSpoken": "دو ہزار پانچ سو پچاس"
+    },
+    {
+      "n": 350000,
+      "en": "three lakh fifty thousand",
+      "ur": "تین لاکھ پچاس ہزار",
+      "urSpoken": "ساڑھے تین لاکھ"
+    },
+    {
+      "n": 25000000,
+      "en": "two crore fifty lakh",
+      "ur": "دو کروڑ پچاس لاکھ",
+      "urSpoken": "ڈھائی کروڑ"
+    }
+  ],
+  "announcements": [
+    {
+      "amountMinor": 500000,
+      "type": "received",
+      "name": "Ahmed Khan",
+      "en": "You have received five thousand rupees from Ahmed Khan.",
+      "ur": "احمد خان نے آپ کو پانچ ہزار روپے بھیجے ہیں۔"
+    },
+    {
+      "amountMinor": 250000,
+      "type": "sent",
+      "name": "Ali Ahmed",
+      "en": "You have sent two thousand five hundred rupees to Ali Ahmed.",
+      "ur": "آپ نے علی احمد کو ڈھائی ہزار روپے بھیجے ہیں۔"
+    },
+    {
+      "amountMinor": 1000000,
+      "type": "received",
+      "name": null,
+      "en": "You have received ten thousand rupees.",
+      "ur": "آپ کو دس ہزار روپے موصول ہوئے ہیں۔"
+    },
+    {
+      "amountMinor": 120000,
+      "type": "sent",
+      "name": null,
+      "en": "You have sent one thousand two hundred rupees.",
+      "ur": "آپ نے بارہ سو روپے بھیجے ہیں۔"
+    },
+    {
+      "amountMinor": 9950,
+      "type": "received",
+      "name": "Ali",
+      "en": "You have received ninety-nine rupees and fifty paisa from Ali.",
+      "ur": "علی نے آپ کو ننانوے روپے اور پچاس پیسے بھیجے ہیں۔"
+    },
+    {
+      "amountMinor": 100,
+      "type": "received",
+      "name": null,
+      "en": "You have received one rupee.",
+      "ur": "آپ کو ایک روپیہ موصول ہوا ہے۔"
+    },
+    {
+      "amountMinor": 100,
+      "type": "received",
+      "name": "Sara Bibi",
+      "en": "You have received one rupee from Sara Bibi.",
+      "ur": "سارہ بی بی نے آپ کو ایک روپیہ بھیجا ہے۔"
+    },
+    {
+      "amountMinor": 15000000,
+      "type": "received",
+      "name": "Raza Traders",
+      "en": "You have received one lakh fifty thousand rupees from Raza Traders.",
+      "ur": "رضا ٹریڈرز نے آپ کو ڈیڑھ لاکھ روپے بھیجے ہیں۔"
+    },
+    {
+      "amountMinor": 350000,
+      "type": "received",
+      "name": "Mr. Asif Ali",
+      "en": "You have received three thousand five hundred rupees from Mr. Asif Ali.",
+      "ur": "مسٹر آصف علی نے آپ کو ساڑھے تین ہزار روپے بھیجے ہیں۔"
+    }
+  ],
+  "transliteration": [
+    {
+      "in": "Muhammad Ali",
+      "out": "محمد علی"
+    },
+    {
+      "in": "MUHAMMAD ALI",
+      "out": "محمد علی"
+    },
+    {
+      "in": "Zainab Bibi",
+      "out": "زینب بی بی"
+    },
+    {
+      "in": "M. Usman",
+      "out": "ایم عثمان"
+    },
+    {
+      "in": "Syed Hasnain Shah",
+      "out": "سید حسنین شاہ"
+    },
+    {
+      "in": "Al-Noor",
+      "out": "ال نور"
+    },
+    {
+      "in": "Tabish",
+      "out": "تبیش"
+    },
+    {
+      "in": "Kinza",
+      "out": "کینزا"
+    },
+    {
+      "in": "Shahrukh",
+      "out": "شہروخ"
+    },
+    {
+      "in": "Mehtab",
+      "out": "مہتب"
+    },
+    {
+      "in": "Areeba",
+      "out": "اریبا"
+    },
+    {
+      "in": "Zohaib",
+      "out": "زوہیب"
+    }
+  ]
+}

@@ -1,0 +1,349 @@
+{
+  "_doc": "Shared parser fixtures, run by both the Dart tests (test/) and the Kotlin JVM tests (android/app/src/test). expected=null means the message must NOT produce a transaction. amountMinor is in paisa. Wallet/bank texts are representative formats written for testing; replace or extend them with real samples (Phase 8).",
+  "samples": [
+    {
+      "id": "spec_1",
+      "source": "sms",
+      "text": "You have received Rs. 5,000 from Ahmed Khan.",
+      "expected": {
+        "amountMinor": 500000,
+        "name": "Ahmed Khan",
+        "type": "received"
+      }
+    },
+    {
+      "id": "spec_2",
+      "source": "sms",
+      "text": "PKR 2,500 has been transferred to Ali Ahmed.",
+      "expected": {
+        "amountMinor": 250000,
+        "name": "Ali Ahmed",
+        "type": "sent"
+      }
+    },
+    {
+      "id": "spec_3",
+      "source": "sms",
+      "text": "Your account has been credited with Rs. 10,000.",
+      "expected": {
+        "amountMinor": 1000000,
+        "name": null,
+        "type": "received"
+      }
+    },
+    {
+      "id": "jazzcash_received",
+      "source": "com.techlogix.mobilinkcustomer",
+      "text": "You have received Rs 1,500.00 from Ahmed Khan 03001234567 in your JazzCash Mobile Account. TID: 012345678901. Your new balance is Rs 12,300.50",
+      "expected": {
+        "amountMinor": 150000,
+        "name": "Ahmed Khan",
+        "type": "received"
+      }
+    },
+    {
+      "id": "jazzcash_sent",
+      "source": "com.techlogix.mobilinkcustomer",
+      "text": "Money Transfer of Rs. 2,000.00 to ALI RAZA 03211234567 is successful. TID: 0987654321. Fee: Rs 0.00",
+      "expected": {
+        "amountMinor": 200000,
+        "name": "Ali Raza",
+        "type": "sent"
+      }
+    },
+    {
+      "id": "jazzcash_sent_short",
+      "source": "sms",
+      "text": "Rs 500 sent to Bilal Hussain successfully. TID 7766554433",
+      "expected": {
+        "amountMinor": 50000,
+        "name": "Bilal Hussain",
+        "type": "sent"
+      }
+    },
+    {
+      "id": "easypaisa_received",
+      "source": "pk.com.telenor.phoenix",
+      "text": "Rs. 2,000.00 received from MUHAMMAD ALI 0345xxxxxxx on 08-12-2026 at 10:15 PM. Trx ID 41234567890",
+      "expected": {
+        "amountMinor": 200000,
+        "name": "Muhammad Ali",
+        "type": "received"
+      }
+    },
+    {
+      "id": "easypaisa_sent",
+      "source": "pk.com.telenor.phoenix",
+      "text": "You have sent Rs. 1,000 to Fatima Noor (0333xxxxxxx). Trx ID 4123456. Easypaisa",
+      "expected": {
+        "amountMinor": 100000,
+        "name": "Fatima Noor",
+        "type": "sent"
+      }
+    },
+    {
+      "id": "easypaisa_title_body",
+      "source": "pk.com.telenor.phoenix",
+      "text": "Payment Received. Rs 750 received from Usman Tariq via Raast.",
+      "expected": {
+        "amountMinor": 75000,
+        "name": "Usman Tariq",
+        "type": "received"
+      }
+    },
+    {
+      "id": "bank_ibft_credit",
+      "source": "sms",
+      "text": "Dear Customer, your A/C ***1234 has been credited with PKR 25,000.00 on 08-Dec-2026 from AHMED KHAN via IBFT. Avl Bal PKR 40,512.00",
+      "expected": {
+        "amountMinor": 2500000,
+        "name": "Ahmed Khan",
+        "type": "received"
+      }
+    },
+    {
+      "id": "bank_ibft_debit",
+      "source": "sms",
+      "text": "PKR 3,500.00 debited from your A/C ***1234 for IBFT to ALI AHMED on 08-Dec-26. Avl Bal PKR 9,000.00",
+      "expected": {
+        "amountMinor": 350000,
+        "name": "Ali Ahmed",
+        "type": "sent"
+      }
+    },
+    {
+      "id": "bank_funds_transfer",
+      "source": "app.com.brd",
+      "text": "Funds Transfer of PKR 10,000 to SARA BIBI A/C xxxx5678 successful. Ref 99887766",
+      "expected": {
+        "amountMinor": 1000000,
+        "name": "Sara Bibi",
+        "type": "sent"
+      }
+    },
+    {
+      "id": "meezan_credit_by",
+      "source": "invo8.meezan.mb",
+      "text": "Rs.5,000.00 has been credited to your A/C 0101***45 by RAZA TRADERS on 08/12/2026.",
+      "expected": {
+        "amountMinor": 500000,
+        "name": "Raza Traders",
+        "type": "received"
+      }
+    },
+    {
+      "id": "bank_debit_no_name",
+      "source": "sms",
+      "text": "Your A/C ***9876 has been debited with PKR 1,200.00 on 08-Dec-2026. Avl Bal PKR 5,000.00",
+      "expected": {
+        "amountMinor": 120000,
+        "name": null,
+        "type": "sent"
+      }
+    },
+    {
+      "id": "raast_received",
+      "source": "sms",
+      "text": "You have received PKR 7,000 via Raast from Usman Tariq.",
+      "expected": {
+        "amountMinor": 700000,
+        "name": "Usman Tariq",
+        "type": "received"
+      }
+    },
+    {
+      "id": "name_sent_you",
+      "source": "com.nayapay.app",
+      "text": "Hamza Iqbal sent you Rs. 1,250",
+      "expected": {
+        "amountMinor": 125000,
+        "name": "Hamza Iqbal",
+        "type": "received"
+      }
+    },
+    {
+      "id": "name_transferred_you_dear",
+      "source": "sms",
+      "text": "Dear Customer ZAINAB BIBI has transferred Rs 3,000 to your account.",
+      "expected": {
+        "amountMinor": 300000,
+        "name": "Zainab Bibi",
+        "type": "received"
+      }
+    },
+    {
+      "id": "lakh_grouping",
+      "source": "sms",
+      "text": "You have received Rs. 1,50,000 from Kamran Akmal.",
+      "expected": {
+        "amountMinor": 15000000,
+        "name": "Kamran Akmal",
+        "type": "received"
+      }
+    },
+    {
+      "id": "decimal_paisa",
+      "source": "sms",
+      "text": "You have received Rs. 99.50 from Ali.",
+      "expected": {
+        "amountMinor": 9950,
+        "name": "Ali",
+        "type": "received"
+      }
+    },
+    {
+      "id": "honorific",
+      "source": "sms",
+      "text": "You have received Rs. 800 from Mr. Asif Ali.",
+      "expected": {
+        "amountMinor": 80000,
+        "name": "Mr. Asif Ali",
+        "type": "received"
+      }
+    },
+    {
+      "id": "sentence_end",
+      "source": "sms",
+      "text": "You have received Rs. 600 from Nadia Khan. Your new balance is Rs. 9,000.",
+      "expected": {
+        "amountMinor": 60000,
+        "name": "Nadia Khan",
+        "type": "received"
+      }
+    },
+    {
+      "id": "received_from_your_account_name_unknown",
+      "source": "sms",
+      "text": "Rs 450 received from your linked account.",
+      "expected": {
+        "amountMinor": 45000,
+        "name": null,
+        "type": "received"
+      }
+    },
+    {
+      "id": "fallback_balance_first",
+      "source": "sms",
+      "text": "Avl Bal Rs 20,000. Amount Rs 2,000 deposited in your wallet.",
+      "expected": {
+        "amountMinor": 200000,
+        "name": null,
+        "type": "received"
+      }
+    },
+    {
+      "id": "multiline_whitespace",
+      "source": "notification",
+      "text": "  You have received\nRs. 3,300 from   Imran   Shah  ",
+      "expected": {
+        "amountMinor": 330000,
+        "name": "Imran Shah",
+        "type": "received"
+      }
+    },
+    {
+      "id": "otp_ignored",
+      "source": "sms",
+      "text": "Your OTP for transfer of Rs. 5,000 to Ali Khan is 482913. Do not share it with anyone.",
+      "expected": null
+    },
+    {
+      "id": "verification_ignored",
+      "source": "sms",
+      "text": "123456 is your JazzCash verification code.",
+      "expected": null
+    },
+    {
+      "id": "pin_ignored",
+      "source": "notification",
+      "text": "Your MPIN has been changed. If you did not received this, call 111.",
+      "expected": null
+    },
+    {
+      "id": "login_alert_ignored",
+      "source": "notification",
+      "text": "Security alert: new login to your account was detected.",
+      "expected": null
+    },
+    {
+      "id": "failed_ignored",
+      "source": "sms",
+      "text": "Your transfer of Rs. 1,000 to Ali Khan has failed.",
+      "expected": null
+    },
+    {
+      "id": "promo_ignored",
+      "source": "notification",
+      "text": "Get Rs. 500 cashback on your next bill payment!",
+      "expected": null
+    },
+    {
+      "id": "balance_ignored",
+      "source": "sms",
+      "text": "Your available balance is Rs. 12,500.00",
+      "expected": null
+    },
+    {
+      "id": "no_amount_ignored",
+      "source": "sms",
+      "text": "You have received money from Ahmed Khan.",
+      "expected": null
+    },
+    {
+      "id": "empty_ignored",
+      "source": "sms",
+      "text": "   ",
+      "expected": null
+    },
+    {
+      "id": "chat_ignored",
+      "source": "notification",
+      "text": "Ali: did you get the 5000 I sent?",
+      "expected": null
+    },
+    {
+      "id": "zero_amount_ignored",
+      "source": "sms",
+      "text": "You have received Rs. 0 from Ahmed Khan.",
+      "expected": null
+    }
+  ],
+  "smsSenders": [
+    {
+      "address": "+923001234567",
+      "ignored": true
+    },
+    {
+      "address": "03001234567",
+      "ignored": true
+    },
+    {
+      "address": "0300-1234567",
+      "ignored": true
+    },
+    {
+      "address": "00923451234567",
+      "ignored": true
+    },
+    {
+      "address": "8558",
+      "ignored": false
+    },
+    {
+      "address": "3737",
+      "ignored": false
+    },
+    {
+      "address": "HBL",
+      "ignored": false
+    },
+    {
+      "address": "MCB-Bank",
+      "ignored": false
+    },
+    {
+      "address": "+924235761234",
+      "ignored": false
+    }
+  ]
+}

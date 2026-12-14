@@ -1,0 +1,253 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/widgets.dart';
+
+import '../ads/ad_config.dart';
+import '../ads/ads_backend.dart';
+import '../ads/ad_policy.dart';
+import '../ads/ads_controller.dart';
+import '../ads/google_ads_backend.dart';
+import '../data/app_database.dart';
+import '../data/app_settings.dart';
+import '../data/repositories.dart';
+import '../parsing/parsing_config.dart';
+import '../parsing/transaction_parser.dart';
+import '../platform/native_bridge.dart';
+import '../platform/native_status.dart';
+import '../processing/local_transaction_processor.dart';
+import '../parsing/transaction_type.dart';
+import '../speech/announcement_formatter.dart';
+import '../speech/urdu_transliterator.dart';
+import '../speech/voice_gender.dart';
+
+/// Wires together the database, repositories and platform bridge, and keeps
+/// the latest settings and native status for the UI.
+///
+/// Nothing here is needed for background detection on Android: the Kotlin
+/// pipeline works without the Flutter engine running.
+class AppController with WidgetsBindingObserver {
+  AppController._({
+    required this.db,
+    required this.bridge,
+    required this.parser,
+    this.urduNames,
+    bool? isAndroid,
+    AdsBackend adsBackend = const NoAdsBackend(),
+  })  : _isAndroid = isAndroid ?? Platform.isAndroid,
+        settingsRepo = SettingsRepository(db),
+        transactions = TransactionsRepository(db),
+        monitoredApps = MonitoredAppsRepository(db) {
+    ads = AdsController(
+      backend: adsBackend,
+      settings: settings,
+      save: setSetting,
+      isSpeaking: bridge.isSpeaking,
+      policy: AdPolicy.current,
+    );
+  }
+
+  /// Banner, full-screen and rewarded ads; started by the home screen.
+  late final AdsController ads;
+
+  final AppDatabase db;
+  final NativeBridge bridge;
+  final TransactionParser parser;
+
+  /// Urdu spellings of names; null if the asset could not be loaded.
+  final UrduTransliterator? urduNames;
+  final SettingsRepository settingsRepo;
+  final TransactionsRepository transactions;
+  final MonitoredAppsRepository monitoredApps;
+
+  final ValueNotifier<AppSettings> settings =
+      ValueNotifier(AppSettings.defaults);
+  final ValueNotifier<NativeStatus> status =
+      ValueNotifier(NativeStatus.unknown);
+  final ValueNotifier<bool> ready = ValueNotifier(false);
+
+  StreamSubscription<AppSettings>? _settingsSub;
+  StreamSubscription<NativeEvent>? _eventsSub;
+  StreamSubscription<Object?>? _appsSub;
+
+  late final LocalTransactionProcessor _localProcessor =
+      LocalTransactionProcessor(
+    parser: parser,
+    transactions: transactions,
+    settings: settingsRepo,
+    bridge: bridge,
+    urduNames: urduNames,
+  );
+
+  final bool _isAndroid;
+
+  bool get isAndroid => _isAndroid;
+
+  static Future<AppController> create() async {
+    final config = ParsingConfig.fromJsonString(
+        await rootBundle.loadString('assets/config/parsing_rules.json'));
+    UrduTransliterator? urduNames;
+    try {
+      urduNames = UrduTransliterator.fromJsonString(
+          await rootBundle.loadString('assets/config/urdu_names.json'));
+    } catch (_) {
+      // Names are then announced as written; not worth failing startup for.
+    }
+    final controller = AppController._(
+      db: AppDatabase(),
+      bridge: NativeBridge(),
+      parser: TransactionParser(config),
+      urduNames: urduNames,
+      adsBackend: AdConfig.enabled ? GoogleAdsBackend() : const NoAdsBackend(),
+    );
+    try {
+      await controller._init();
+    } catch (_) {
+      // Release the database so a retry can open it again.
+      await controller.dispose().catchError((Object _) {});
+      rethrow;
+    }
+    return controller;
+  }
+
+  /// For widget tests: an initialised controller over the given parts.
+  @visibleForTesting
+  static Future<AppController> forTesting({
+    required AppDatabase db,
+    required NativeBridge bridge,
+    required TransactionParser parser,
+    required bool isAndroid,
+    UrduTransliterator? urduNames,
+    AdsBackend adsBackend = const NoAdsBackend(),
+  }) async {
+    final controller = AppController._(
+        db: db,
+        bridge: bridge,
+        parser: parser,
+        urduNames: urduNames,
+        isAndroid: isAndroid,
+        adsBackend: adsBackend);
+    await controller._init();
+    return controller;
+  }
+
+  Future<void> _init() async {
+    settings.value = await settingsRepo.load();
+    _settingsSub = settingsRepo.watch().listen((s) {
+      settings.value = s;
+      bridge.invalidateCaches();
+    });
+    _appsSub = monitoredApps.watch().listen((_) => bridge.invalidateCaches());
+    _eventsSub = bridge.events.listen((event) {
+      switch (event) {
+        case TransactionAddedEvent():
+          db.notifyExternalChange();
+        case ListenerStatusEvent():
+          refreshStatus();
+      }
+    });
+    WidgetsBinding.instance.addObserver(this);
+    // The native calls below only improve what the first screen shows. A
+    // slow or failing one must never keep the app from opening.
+    await _optional(refreshStatus);
+    if (isAndroid) {
+      await _optional(_seedMonitoredApps);
+      // Recover the listener binding after a force-stop or update.
+      final s = status.value;
+      if (s.notificationAccess && !s.listenerConnected) {
+        await _optional(bridge.rebindListener);
+      }
+    }
+    ready.value = true;
+  }
+
+  static Future<void> _optional(Future<Object?> Function() step) async {
+    try {
+      await step().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('Startup step skipped: $e');
+    }
+  }
+
+  Future<void> _seedMonitoredApps() async {
+    final installed =
+        (await bridge.getInstalledApps(includeIcons: false)).map((a) => a.packageName).toSet();
+    await monitoredApps.seedDefaults(await KnownApp.loadFromAssets(), installed);
+  }
+
+  Future<void> refreshStatus() async {
+    status.value = await bridge.getStatus();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // The native side may have written while the UI was paused, and the
+      // user may have changed permissions in system settings.
+      db.notifyExternalChange();
+      refreshStatus();
+    }
+  }
+
+  Future<void> setSetting(String key, Object value) =>
+      settingsRepo.set(key, value);
+
+  /// Runs pasted or typed text through the pipeline (native on Android).
+  Future<ProcessTextResult> processText(String text) async {
+    if (isAndroid) {
+      final result = await bridge.processText(text);
+      if (result != null) {
+        db.notifyExternalChange();
+        return result;
+      }
+    }
+    return _localProcessor.process(text);
+  }
+
+  Future<bool> testVoice({String? voiceName, VoiceGender? gender}) => announce(
+        type: TransactionType.received,
+        amountMinor: 250000,
+        counterparty: 'Ahmed Khan',
+        voiceName: voiceName,
+        gender: gender,
+      );
+
+  /// Speaks a transaction with the current voice settings.
+  /// [voiceName] previews a specific voice instead of the configured one.
+  Future<bool> announce({
+    required TransactionType type,
+    required int amountMinor,
+    String? counterparty,
+    String? voiceName,
+    VoiceGender? gender,
+  }) {
+    final s = settings.value;
+    final effectiveGender = gender ?? s.voiceGender;
+    return bridge.speak(
+      text: AnnouncementFormatter.format(
+        language: s.language,
+        type: type,
+        amountMinor: amountMinor,
+        counterparty: counterparty,
+        urduNames: urduNames,
+      ),
+      gender: effectiveGender.name,
+      voiceName: voiceName ?? s.voiceNameFor(s.language, effectiveGender),
+      fallbackText: AnnouncementFormatter.fallbackFor(s.language,
+          type: type, amountMinor: amountMinor, counterparty: counterparty),
+      localeTag: s.language.localeTag,
+      rate: s.speechRate,
+      volume: s.volume,
+    );
+  }
+
+  Future<void> dispose() async {
+    ads.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    await _settingsSub?.cancel();
+    await _eventsSub?.cancel();
+    await _appsSub?.cancel();
+    await db.close();
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "currency": "PKR",
+  "maxAmount": 100000000,
+  "fallbackEnabled": true,
+  "smsIgnoreSenderPattern": "^(?:\\+?92|0092|0)?3\\d{9}$",
+  "_doc": [
+    "Rules shared by the Android (Kotlin) and iOS/Dart parsers. Add a new bank or wallet format by adding an entry to 'rules'; no code change is needed.",
+    "All patterns are matched case-insensitively. Use only regex syntax supported by both Java and Dart: named groups (?<amount>...) and (?<name>...), lookahead, lazy quantifiers. Each named group may appear only once per pattern (Java rejects duplicates; split alternatives into separate rules). No inline flags, no possessive quantifiers.",
+    "Macros {CUR}, {AMOUNT} and {NAME} are expanded before compiling. {AMOUNT} defines the 'amount' group and {NAME} the 'name' group.",
+    "sources: '*' = everything, 'sms' = SMS, 'notification' = any app notification, 'manual' = typed/pasted text, or an exact Android package name.",
+    "type: 'received' or 'sent'. Omit to infer from receivedKeywords/sentKeywords.",
+    "nameSide: 'after' (default) when the name follows the amount, 'before' when it precedes the verb (for example 'ALI KHAN has sent you Rs 500').",
+    "Type inference (for rules without 'type' and for the fallback): receivedOverride wins; otherwise the earliest of receivedKeywords / sentKeywords.",
+    "requireName: true makes a rule match only when a valid name was extracted; otherwise the next rule is tried.",
+    "smsIgnoreSenderPattern: SMS whose sender address matches are ignored. Banks and wallets send from short codes or names, so messages from personal mobile numbers (a common source of fake 'you have received' scam SMS) are never announced."
+  ],
+  "macros": {
+    "CUR": "(?:Rs\\.?|PKR\\.?|Rupees)",
+    "AMOUNT": "(?<amount>\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)",
+    "NAME": "(?<name>[A-Za-z][A-Za-z.'\\- ]{0,80}[A-Za-z.])"
+  },
+  "ignorePatterns": [
+    "\\bOTP\\b",
+    "one[\\s-]?time[\\s-]?(?:password|pin|code)",
+    "verification\\s+code",
+    "\\bverify\\b",
+    "security\\s+(?:code|alert|warning)",
+    "authenticat",
+    "\\bpasscode\\b",
+    "\\bpassword\\b",
+    "\\bm?pin\\b",
+    "do\\s+not\\s+share",
+    "never\\s+share",
+    "\\blog\\s?in\\b",
+    "\\bsign\\s?in\\b",
+    "\\bcode\\s*(?:is|:)\\s*\\d{4,8}\\b",
+    "\\bfailed\\b",
+    "\\bdeclined\\b",
+    "\\bunsuccessful\\b",
+    "\\breversed\\b"
+  ],
+  "receivedOverride": "\\b(?:sent|transferred|paid)\\s+you\\b|\\b(?:to|into|in)\\s+your\\s+(?:account|a/c|ac|wallet|jazzcash|easypaisa)\\b",
+  "receivedKeywords": "\\b(?:received|credited|deposited|incoming)\\b",
+  "sentKeywords": "\\b(?:sent|transferred|debited|paid|withdrawn|deducted|outgoing|transfer\\s+of)\\b",
+  "nonTransactionAmountContext": "\\b(?:balance|bal|avl|available|limit|fee|fees|charges|charge|tax|fed|wht|cashback|discount|bonus|reward|min|minimum)\\b[^0-9]{0,20}$",
+  "nameStopWords": [
+    "on",
+    "via",
+    "at",
+    "in",
+    "into",
+    "to",
+    "from",
+    "for",
+    "with",
+    "by",
+    "of",
+    "and",
+    "or",
+    "ref",
+    "reference",
+    "tid",
+    "trx",
+    "trxid",
+    "txn",
+    "txnid",
+    "id",
+    "rrn",
+    "stan",
+    "account",
+    "acct",
+    "a/c",
+    "ac",
+    "iban",
+    "your",
+    "you",
+    "is",
+    "has",
+    "have",
+    "was",
+    "were",
+    "been",
+    "the",
+    "rs",
+    "pkr",
+    "rupees",
+    "dear",
+    "customer",
+    "successfully",
+    "thru",
+    "through",
+    "using",
+    "mobile",
+    "wallet",
+    "raast",
+    "ibft",
+    "jazzcash",
+    "easypaisa",
+    "number",
+    "no",
+    "date",
+    "time",
+    "new",
+    "balance",
+    "bal",
+    "avl",
+    "available",
+    "sent",
+    "received",
+    "transferred",
+    "credited",
+    "debited",
+    "paid",
+    "amount",
+    "transaction",
+    "please",
+    "thank",
+    "thanks",
+    "if",
+    "not",
+    "call",
+    "helpline",
+    "msg",
+    "message",
+    "sms",
+    "ok"
+  ],
+  "nameHonorifics": [
+    "mr",
+    "mrs",
+    "ms",
+    "miss",
+    "dr",
+    "engr",
+    "prof",
+    "m",
+    "sh",
+    "mst",
+    "md"
+  ],
+  "rules": [
+    {
+      "id": "name_sent_you",
+      "sources": [
+        "*"
+      ],
+      "type": "received",
+      "nameSide": "before",
+      "priority": 300,
+      "pattern": "{NAME}\\s+(?:has\\s+)?(?:sent|transferred|paid)\\s+(?:you\\s+)?{CUR}\\s*{AMOUNT}",
+      "requireName": true
+    },
+    {
+      "id": "received_from",
+      "sources": [
+        "*"
+      ],
+      "type": "received",
+      "priority": 200,
+      "pattern": "(?:received|got)\\s+(?:an?\\s+amount\\s+of\\s+|payment\\s+of\\s+)?{CUR}\\s*{AMOUNT}\\b.{0,60}?\\b(?:from|by)\\s+{NAME}"
+    },
+    {
+      "id": "amount_received_from",
+      "sources": [
+        "*"
+      ],
+      "type": "received",
+      "priority": 200,
+      "pattern": "{CUR}\\s*{AMOUNT}\\s+(?:has\\s+been\\s+|have\\s+been\\s+|is\\s+|was\\s+)?(?:received|credited|deposited)\\b.{0,80}?\\b(?:from|by|sender)\\s*:?\\s+{NAME}"
+    },
+    {
+      "id": "credited_with_from",
+      "sources": [
+        "*"
+      ],
+      "type": "received",
+      "priority": 190,
+      "pattern": "(?:credited|deposited)\\s+(?:with\\s+)?{CUR}\\s*{AMOUNT}\\b.{0,80}?\\b(?:from|by)\\s+{NAME}"
+    },
+    {
+      "id": "sent_to",
+      "sources": [
+        "*"
+      ],
+      "type": "sent",
+      "priority": 180,
+      "pattern": "(?:sent|transferred|paid|transfer\\s+of)\\s+{CUR}\\s*{AMOUNT}\\b.{0,60}?\\bto\\s+(?!your\\b|you\\b){NAME}"
+    },
+    {
+      "id": "amount_sent_to",
+      "sources": [
+        "*"
+      ],
+      "type": "sent",
+      "priority": 180,
+      "pattern": "{CUR}\\s*{AMOUNT}\\s+(?:has\\s+been\\s+|have\\s+been\\s+|is\\s+|was\\s+)?(?:sent|transferred|paid|debited)\\b.{0,80}?\\bto\\s+(?!your\\b|you\\b){NAME}"
+    },
+    {
+      "id": "credited_amount",
+      "sources": [
+        "*"
+      ],
+      "type": "received",
+      "priority": 100,
+      "pattern": "(?:credited|deposited)\\s+(?:with\\s+)?{CUR}\\s*{AMOUNT}"
+    },
+    {
+      "id": "amount_credited",
+      "sources": [
+        "*"
+      ],
+      "type": "received",
+      "priority": 100,
+      "pattern": "{CUR}\\s*{AMOUNT}\\s+(?:has\\s+been\\s+|have\\s+been\\s+|is\\s+|was\\s+)?(?:received|credited|deposited)\\b"
+    },
+    {
+      "id": "debited_amount",
+      "sources": [
+        "*"
+      ],
+      "type": "sent",
+      "priority": 100,
+      "pattern": "(?:debited|deducted)\\s+(?:with\\s+|by\\s+)?{CUR}\\s*{AMOUNT}"
+    },
+    {
+      "id": "amount_debited",
+      "sources": [
+        "*"
+      ],
+      "type": "sent",
+      "priority": 100,
+      "pattern": "{CUR}\\s*{AMOUNT}\\s+(?:has\\s+been\\s+|have\\s+been\\s+|is\\s+|was\\s+)?(?:debited|deducted|sent|transferred|paid)\\b"
+    }
+  ]
+}
