@@ -11,6 +11,7 @@ class NativeStatus {
     this.mediaVolumeMuted = false,
     this.lastForceStopMs = 0,
     this.sdkInt = 0,
+    this.notificationsEnabled = false,
   });
 
   /// `android`, `ios` or `unsupported`.
@@ -26,6 +27,9 @@ class NativeStatus {
   /// Time of the most recent force-stop reported by Android (API 30+), or 0.
   final int lastForceStopMs;
   final int sdkInt;
+
+  /// The app may post notifications (Android 13+ permission and the user's switch).
+  final bool notificationsEnabled;
 
   bool get isAndroid => platform == 'android';
   bool get isIos => platform == 'ios';
@@ -50,6 +54,7 @@ class NativeStatus {
       mediaVolumeMuted: b('mediaVolumeMuted'),
       lastForceStopMs: i('lastForceStopMs'),
       sdkInt: i('sdkInt'),
+      notificationsEnabled: b('notificationsEnabled'),
     );
   }
 }

@@ -8,6 +8,7 @@ import android.util.LruCache
 import com.xhbtech.paymentalerts.pipeline.Channel
 import com.xhbtech.paymentalerts.pipeline.IncomingMessage
 import com.xhbtech.paymentalerts.pipeline.TransactionProcessor
+import com.xhbtech.paymentalerts.summary.DailySummary
 
 /**
  * Receives every posted notification once the user grants notification access.
@@ -34,6 +35,8 @@ class NotificationReaderService : NotificationListenerService() {
         Log.i(TAG, "Listener connected")
         ListenerState.onConnected(this)
         catchUp()
+        // The process may be new (after a force-stop): re-arm the summary alarm.
+        DailySummary.schedule(this)
     }
 
     /**

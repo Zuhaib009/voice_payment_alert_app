@@ -67,6 +67,40 @@ class AppController with WidgetsBindingObserver {
       ValueNotifier(NativeStatus.unknown);
   final ValueNotifier<bool> ready = ValueNotifier(false);
 
+  /// Set when the daily summary notification was tapped: History shows that day.
+  final ValueNotifier<OpenHistoryRequest?> openHistory = ValueNotifier(null);
+
+  /// Reads a pending summary tap from the native side.
+  Future<void> checkOpenHistory() async {
+    if (!isAndroid) return;
+    try {
+      final day = await bridge.takeOpenHistoryDay();
+      if (day != null) openHistory.value = OpenHistoryRequest(day);
+    } catch (e) {
+      debugPrint('takeOpenHistoryDay failed: $e');
+    }
+  }
+
+  /// Turns the daily summary on or off and re-arms the native alarm.
+  Future<void> setDailySummary(bool enabled) async {
+    await setSetting(SettingKeys.dailySummary, enabled);
+    if (isAndroid) {
+      await bridge.scheduleDailySummary().catchError((Object _) {});
+      if (enabled && !status.value.notificationsEnabled) {
+        await requestNotifications();
+      }
+    }
+  }
+
+  /// Shows Android's notification permission dialog (or its settings).
+  Future<void> requestNotifications() async {
+    try {
+      await bridge.requestNotificationPermission();
+    } catch (e) {
+      debugPrint('requestNotificationPermission failed: $e');
+    }
+  }
+
   StreamSubscription<AppSettings>? _settingsSub;
   StreamSubscription<NativeEvent>? _eventsSub;
   StreamSubscription<Object?>? _appsSub;
@@ -187,6 +221,7 @@ class AppController with WidgetsBindingObserver {
       // user may have changed permissions in system settings.
       db.notifyExternalChange();
       refreshStatus();
+      checkOpenHistory();
     }
   }
 
@@ -250,4 +285,11 @@ class AppController with WidgetsBindingObserver {
     await _appsSub?.cancel();
     await db.close();
   }
+}
+
+/// A request to show one day in History. Each tap is a new object, so the
+/// same day can be requested twice.
+class OpenHistoryRequest {
+  OpenHistoryRequest(this.day);
+  final DateTime day;
 }

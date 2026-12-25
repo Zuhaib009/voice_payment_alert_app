@@ -339,4 +339,51 @@ void main() {
     expect(find.text('Voice Payment Alert is ON'), findsOneWidget);
     await tester.runAsync(controller.dispose);
   });
+
+  testWidgets('a tapped daily summary opens History on that day', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    final controller = await tester.runAsync(() => makeController(android: true));
+    await tester.runAsync(() async {
+      await controller!.setSetting(SettingKeys.onboardingDone, true);
+      await controller.processText('You have received Rs. 5,000 from Ahmed Khan.');
+    });
+    await tester.pumpWidget(MoneyReaderApp(controller: controller!));
+    Future<void> settle() async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+    }
+
+    await settle();
+    // Settings has the switch, on by default.
+    await tester.tap(find.descendant(
+        of: find.byType(NavigationBar), matching: find.text('Settings')));
+    await settle();
+    await tester.scrollUntilVisible(
+        find.textContaining("yesterday's received"), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(controller.settings.value.dailySummaryEnabled, isTrue);
+    // The fake reports notifications as blocked: the Allow button shows.
+    expect(find.text('Notifications are turned off for this app'), findsOneWidget);
+
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    controller.openHistory.value = OpenHistoryRequest(yesterday);
+    await settle();
+    expect(find.text('History'), findsWidgets);
+    expect(find.text('Yesterday'), findsWidgets);
+    expect(find.text('No transactions in these dates'), findsOneWidget);
+    expect(find.byTooltip('Show all dates'), findsOneWidget);
+
+    // The same day tapped again after "show all" is shown again.
+    await tester.tap(find.byTooltip('Show all dates'));
+    await settle();
+    expect(find.text('All dates'), findsOneWidget);
+    controller.openHistory.value = OpenHistoryRequest(yesterday);
+    await settle();
+    expect(find.text('No transactions in these dates'), findsOneWidget);
+
+    await tester.runAsync(controller.dispose);
+  });
 }

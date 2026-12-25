@@ -1,6 +1,8 @@
 package com.xhbtech.paymentalerts.bridge
 
+import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.ActivityNotFoundException
@@ -16,6 +18,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import com.xhbtech.paymentalerts.MainActivity
 import com.xhbtech.paymentalerts.pipeline.AppExecutors
 import com.xhbtech.paymentalerts.pipeline.Channel
 import com.xhbtech.paymentalerts.pipeline.IncomingMessage
@@ -26,6 +29,7 @@ import com.xhbtech.paymentalerts.speech.AnnouncementLanguage
 import com.xhbtech.paymentalerts.speech.SpeechRequest
 import com.xhbtech.paymentalerts.speech.SpeechService
 import com.xhbtech.paymentalerts.speech.VoiceGender
+import com.xhbtech.paymentalerts.summary.DailySummary
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -68,6 +72,16 @@ class NativeBridge(private val activity: Activity, messenger: BinaryMessenger) :
                 ),
             )
             "rebindListener" -> rebind(result)
+            "requestNotificationPermission" -> result.success(requestNotifications())
+            "scheduleDailySummary" -> {
+                DailySummary.schedule(context)
+                result.success(null)
+            }
+            "takeOpenHistoryDay" -> {
+                val day = MainActivity.pendingHistoryDayMs
+                MainActivity.pendingHistoryDayMs = 0L
+                result.success(if (day > 0) day else null)
+            }
             "getInstalledApps" -> installedApps(call.argument<Boolean>("includeIcons") ?: true, result)
             "speak" -> speak(call, result)
             "isSpeaking" -> result.success(SpeechService.isSpeaking)
@@ -111,6 +125,7 @@ class NativeBridge(private val activity: Activity, messenger: BinaryMessenger) :
             "urduVoiceAvailable" to (SpeechService.urduVoiceAvailable ?: false),
             "mediaVolumeMuted" to (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0),
             "lastForceStopMs" to lastForceStopMs(),
+            "notificationsEnabled" to notificationsEnabled(),
         )
     }
 
@@ -167,6 +182,40 @@ class NativeBridge(private val activity: Activity, messenger: BinaryMessenger) :
         startActivitySafely(appDetailsIntent(), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
 
     private fun openAppDetails(): Boolean = startActivitySafely(appDetailsIntent())
+
+    /** The app may post notifications (runtime permission and the user's switch). */
+    private fun notificationsEnabled(): Boolean {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return manager.areNotificationsEnabled()
+    }
+
+    /**
+     * Android 13+: shows the system's "Allow notifications?" dialog. Android
+     * stops showing it after the user declines twice, and older versions
+     * have no dialog: then the app's notification settings open instead.
+     * Returns "dialog", "settings" or "granted".
+     */
+    private fun requestNotifications(): String {
+        if (notificationsEnabled()) return "granted"
+        val prefs = context.getSharedPreferences("notification_permission", Context.MODE_PRIVATE)
+        val asked = prefs.getInt("asked", 0)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            asked < 2 &&
+            activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            prefs.edit().putInt("asked", asked + 1).apply()
+            activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7002)
+            return "dialog"
+        }
+        val settings = if (Build.VERSION.SDK_INT >= 26) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            appDetailsIntent()
+        }
+        startActivitySafely(settings, appDetailsIntent())
+        return "settings"
+    }
 
     private fun rebind(result: MethodChannel.Result) {
         val requested = ListenerState.requestRebind(context)

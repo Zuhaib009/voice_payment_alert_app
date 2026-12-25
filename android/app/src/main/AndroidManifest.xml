@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Short partial wake lock so an announcement finishes with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 13+: the daily summary notification after midnight. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Internet is used only by Google AdMob to load ads. Messages and
          transactions never leave the device. (The AdMob SDK also adds the
@@ -64,6 +66,11 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Woken by an inexact alarm after midnight to post the daily summary. -->
+        <receiver
+            android:name=".summary.DailySummaryReceiver"
+            android:exported="false" />
 
         <!-- AdMob app ID: set admobAppId in android/gradle.properties.
              The default is Google's test app ID. -->

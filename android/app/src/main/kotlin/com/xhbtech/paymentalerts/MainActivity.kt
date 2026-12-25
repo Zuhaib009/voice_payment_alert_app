@@ -1,8 +1,11 @@
 package com.xhbtech.paymentalerts
 
 import android.content.Context
+import android.content.Intent
+import android.os.Bundle
 import com.xhbtech.paymentalerts.bridge.NativeBridge
 import com.xhbtech.paymentalerts.service.ListenerState
+import com.xhbtech.paymentalerts.summary.DailySummary
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
@@ -20,6 +23,26 @@ import io.flutter.embedding.engine.dart.DartExecutor
  */
 class MainActivity : FlutterActivity() {
     private var bridge: NativeBridge? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Not when Android recreates the activity with its old intent.
+        if (savedInstanceState == null) takeSummaryTap(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeSummaryTap(intent)
+    }
+
+    /** A tap on the daily summary opens History on that day (read by the UI on resume). */
+    private fun takeSummaryTap(intent: Intent?) {
+        val day = intent?.getLongExtra(DailySummary.EXTRA_HISTORY_DAY, 0L) ?: 0L
+        if (day > 0) {
+            pendingHistoryDayMs = day
+            intent?.removeExtra(DailySummary.EXTRA_HISTORY_DAY)
+        }
+    }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine = sharedEngine(context)
 
@@ -49,10 +72,15 @@ class MainActivity : FlutterActivity() {
         if (ListenerState.hasAccess(this) && !ListenerState.connected) {
             ListenerState.requestRebind(this)
         }
+        DailySummary.schedule(this)
     }
 
     companion object {
         private const val ENGINE_ID = "payment_alerts_main"
+
+        /** Day (start, ms) to show in History after a summary tap; 0 when none. */
+        @Volatile
+        var pendingHistoryDayMs = 0L
 
         /** Created on first launch (not by the background service), then reused. */
         fun sharedEngine(context: Context): FlutterEngine {

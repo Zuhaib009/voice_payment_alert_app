@@ -306,6 +306,14 @@ class S {
   // -------------------------------------------------------------- settings
   String get appLanguage => _t('App language', 'ایپ کی زبان');
   String get announcements => _t('Announcements', 'اعلانات');
+  String get dailySummary => _t('Daily summary', 'روزانہ خلاصہ');
+  String get dailySummarySwitch =>
+      _t('Summary notification every night', 'ہر رات خلاصے کا نوٹیفکیشن');
+  String get dailySummaryHint => _t(
+      "A notification after midnight with yesterday's received, sent and net amounts",
+      'آدھی رات کے بعد ایک نوٹیفکیشن جس میں کل کی موصول، بھیجی گئی اور خالص رقم ہو');
+  String get notificationsBlocked =>
+      _t('Notifications are turned off for this app', 'اس ایپ کے نوٹیفکیشن بند ہیں');
   String get automaticAnnouncements => _t('Automatic announcements', 'خودکار اعلانات');
   String get speakEachTransaction =>
       _t('Speak each new transaction aloud', 'ہر نئے لین دین کا بلند آواز میں اعلان');

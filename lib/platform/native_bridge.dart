@@ -162,6 +162,21 @@ class NativeBridge {
   /// Tells the native pipeline that settings or monitored apps changed.
   Future<void> invalidateCaches() => _invoke<void>('invalidateCaches');
 
+  /// Asks to allow notifications: the system dialog where Android still shows
+  /// it, otherwise the app's notification settings. Returns `dialog`,
+  /// `settings`, `granted`, or null where not available.
+  Future<String?> requestNotificationPermission() =>
+      _invoke<String>('requestNotificationPermission');
+
+  /// Re-arms (or cancels) the after-midnight summary alarm.
+  Future<void> scheduleDailySummary() => _invoke<void>('scheduleDailySummary');
+
+  /// The day of a tapped daily summary notification, once; else null.
+  Future<DateTime?> takeOpenHistoryDay() async {
+    final ms = await _invoke<num>('takeOpenHistoryDay');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms.toInt());
+  }
+
   Future<void> stopSpeaking() => _invoke<void>('stopSpeaking');
 
   /// True while an announcement is being spoken or waiting to be.

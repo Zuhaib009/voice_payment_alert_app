@@ -21,6 +21,8 @@ object SettingsKeys {
     const val ANNOUNCE_HOURS_ENABLED = "announce_hours_enabled"
     const val ANNOUNCE_HOURS_START = "announce_hours_start"
     const val ANNOUNCE_HOURS_END = "announce_hours_end"
+    const val DAILY_SUMMARY = "daily_summary_enabled"
+    const val APP_LANGUAGE = "app_language"
 
     /** Voice chosen by the user for a language and gender, e.g. "voice_ur_male". */
     fun voiceName(language: String, gender: String) = "voice_${language}_$gender"
@@ -51,6 +53,12 @@ class NativeSettings(private val values: Map<String, String>) {
     val announceHoursEnabled get() = bool(SettingsKeys.ANNOUNCE_HOURS_ENABLED, false)
     val announceHoursStart get() = int(SettingsKeys.ANNOUNCE_HOURS_START, 9 * 60).coerceIn(0, 1439)
     val announceHoursEnd get() = int(SettingsKeys.ANNOUNCE_HOURS_END, 22 * 60).coerceIn(0, 1439)
+
+    /** Notification with yesterday's totals after midnight; on by default. */
+    val dailySummaryEnabled get() = bool(SettingsKeys.DAILY_SUMMARY, true)
+
+    /** Language of the app's screens (not of announcements). English unless Urdu was chosen. */
+    val appLanguageUrdu get() = values[SettingsKeys.APP_LANGUAGE] == "ur"
 
     /** User-picked voice for the current language and gender, or null for automatic. */
     val voiceName: String?

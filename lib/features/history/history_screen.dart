@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_controller.dart';
 import '../../app/app_scope.dart';
 import '../../data/app_database.dart';
 import '../../data/repositories.dart';
@@ -29,6 +30,34 @@ class _HistoryScreenState extends State<HistoryScreen> {
   (HistoryFilter, DateRange?)? _rowsKey;
   DateRange? _totalsKey;
   bool _totalsOpened = false;
+
+  ValueNotifier<OpenHistoryRequest?>? _openHistory;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final notifier = AppScope.of(context).openHistory;
+    if (!identical(notifier, _openHistory)) {
+      _openHistory?.removeListener(_onOpenHistory);
+      _openHistory = notifier..addListener(_onOpenHistory);
+    }
+  }
+
+  @override
+  void dispose() {
+    _openHistory?.removeListener(_onOpenHistory);
+    super.dispose();
+  }
+
+  /// A tapped daily summary: show that day.
+  void _onOpenHistory() {
+    final request = _openHistory?.value;
+    if (request == null || !mounted) return;
+    setState(() {
+      _range = DateRange.day(request.day);
+      _filter = HistoryFilter.all;
+    });
+  }
 
   Stream<List<TransactionRow>> _rowsStream() {
     final key = (_filter, _range);

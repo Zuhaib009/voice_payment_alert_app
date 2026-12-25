@@ -35,6 +35,12 @@ abstract final class SettingKeys {
   static const announceHoursStart = 'announce_hours_start';
   static const announceHoursEnd = 'announce_hours_end';
 
+  /// Notification with yesterday's totals after midnight (Android).
+  static const dailySummary = 'daily_summary_enabled';
+
+  /// True once the app asked for notification permission on its own.
+  static const notificationPromptDone = 'notification_prompt_done';
+
   // Ad counters (Flutter only; the native pipeline ignores them).
   static const adsFirstLaunchMs = 'ads_first_launch_ms';
   static const adsLastInterstitialMs = 'ads_last_interstitial_ms';
@@ -105,6 +111,9 @@ class AppSettings {
 
   bool get announceHoursChosen =>
       _values.containsKey(SettingKeys.announceHoursEnabled);
+
+  bool get dailySummaryEnabled => _bool(SettingKeys.dailySummary, true);
+  bool get notificationPromptDone => _bool(SettingKeys.notificationPromptDone, false);
 
   bool get announceHoursEnabled => _bool(SettingKeys.announceHoursEnabled, false);
   int get announceHoursStart =>

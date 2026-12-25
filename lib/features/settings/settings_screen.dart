@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../ads/ads_controller.dart';
 import '../../app/app_scope.dart';
 import '../../data/app_settings.dart';
+import '../../platform/native_status.dart';
 import '../../processing/announcement_hours.dart';
 import '../../speech/announcement_formatter.dart';
 import '../../speech/voice_gender.dart';
@@ -158,6 +159,7 @@ class SettingsScreen extends StatelessWidget {
                 },
               ),
             ),
+            if (controller.isAndroid) _DailySummaryTiles(settings: s),
             _Header(t.detection),
             SwitchListTile(
               secondary: const Icon(Icons.filter_alt_outlined),
@@ -280,6 +282,47 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Daily summary switch, with a warning when notifications are blocked.
+class _DailySummaryTiles extends StatelessWidget {
+  const _DailySummaryTiles({required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    final t = S.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Header(t.dailySummary),
+        SwitchListTile(
+          secondary: const Icon(Icons.summarize_outlined),
+          title: Text(t.dailySummarySwitch),
+          subtitle: Text(t.dailySummaryHint),
+          value: settings.dailySummaryEnabled,
+          onChanged: controller.setDailySummary,
+        ),
+        if (settings.dailySummaryEnabled)
+          ValueListenableBuilder<NativeStatus>(
+            valueListenable: controller.status,
+            builder: (context, status, _) => status.isAndroid && !status.notificationsEnabled
+                ? ListTile(
+                    leading: Icon(Icons.notifications_off_outlined,
+                        color: Theme.of(context).colorScheme.error),
+                    title: Text(t.notificationsBlocked),
+                    trailing: FilledButton.tonal(
+                      onPressed: controller.requestNotifications,
+                      child: Text(t.allow),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+      ],
     );
   }
 }
