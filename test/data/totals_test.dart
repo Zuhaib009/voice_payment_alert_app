@@ -71,4 +71,19 @@ void main() {
     expect(DateRange.month(DateTime(2026, 12, 9)).end, DateTime(2027, 1, 1));
     expect(DateRange.year(DateTime(2026, 3)).start, DateTime(2026));
   });
+
+  test('a multi-day range and all dates', () async {
+    final range = DateRange.days(DateTime(2026, 12, 14), DateTime(2026, 12, 15));
+    final t = await repo.watchTotals(range).first;
+    expect(t.receivedMinor, 720050);
+    expect(t.count, 4);
+    final rows = await repo.watch(HistoryFilter.received, range: range).first;
+    expect(rows.length, 3);
+    final all = await repo.watchTotals(null).first;
+    expect(all.count, 6);
+    expect(range.lastDay, DateTime(2026, 12, 15));
+    expect(range.isSingleDay, isFalse);
+    expect(DateRange.days(DateTime(2026, 12, 15), DateTime(2026, 12, 15)).isSingleDay,
+        isTrue);
+  });
 }

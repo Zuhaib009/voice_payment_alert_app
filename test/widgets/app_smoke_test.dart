@@ -4,7 +4,6 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:money_reader/features/history/day_transactions_screen.dart';
 import 'package:money_reader/app/app_controller.dart';
 import 'package:money_reader/data/app_database.dart';
 import 'package:money_reader/data/app_settings.dart';
@@ -137,24 +136,49 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pumpAndSettle();
       expect(find.text('From Ahmed Khan'), findsOneWidget);
-      expect(find.text('Summary'), findsOneWidget);
+      // Summary of all dates by default.
+      expect(find.text('All dates'), findsOneWidget);
+      expect(find.text('1 transaction'), findsOneWidget);
+
+      // Calendar in the top bar: choose "This month" -> totals and list on
+      // the same screen.
+      await tester.tap(find.byTooltip('Select dates'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('This month'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pumpAndSettle();
+      expect(find.text('This month'), findsOneWidget);
+      expect(find.text('From Ahmed Khan'), findsOneWidget);
       expect(find.text('1 transaction'), findsOneWidget);
 
-      // Calendar: pick today and see that day's transactions and totals.
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Select date'));
+      // Yesterday has nothing.
+      await tester.tap(find.byTooltip('Select dates'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yesterday'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(find.text('No transactions in these dates'), findsOneWidget);
+      expect(find.text('0 transactions'), findsNWidgets(2));
+
+      // Back to all dates.
+      await tester.tap(find.byTooltip('Show all dates'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(find.text('All dates'), findsOneWidget);
+
+      // One day from the calendar: today.
+      await tester.tap(find.byTooltip('Select dates'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('One day…'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pumpAndSettle();
-      expect(find.byType(DayTransactionsScreen), findsOneWidget);
+      expect(find.text('Today'), findsWidgets);
       expect(find.text('From Ahmed Khan'), findsOneWidget);
-      expect(find.text('1 transaction'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Show all dates'), findsOneWidget);
+
 
       await tester.tap(find.text('From Ahmed Khan'));
       await tester.pumpAndSettle();

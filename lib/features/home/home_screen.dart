@@ -191,20 +191,30 @@ class _StatsRow extends StatelessWidget {
 }
 
 /// Everything about the most recent transaction.
-class _LastTransactionCard extends StatelessWidget {
+class _LastTransactionCard extends StatefulWidget {
   const _LastTransactionCard({required this.controller});
 
   final AppController controller;
 
   @override
+  State<_LastTransactionCard> createState() => _LastTransactionCardState();
+}
+
+class _LastTransactionCardState extends State<_LastTransactionCard> {
+  // Opened once, not on every rebuild of the Home screen.
+  late final Stream<TransactionRow?> _latest =
+      widget.controller.transactions.watchLatest();
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final s = S.of(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: StreamBuilder<TransactionRow?>(
-        stream: controller.transactions.watchLatest(),
+        stream: _latest,
         builder: (context, snap) {
           final row = snap.data;
           if (row == null) {
@@ -348,20 +358,33 @@ class _InfoLine extends StatelessWidget {
 }
 
 /// Today's received and sent totals.
-class _TodayTotalsCard extends StatelessWidget {
+class _TodayTotalsCard extends StatefulWidget {
   const _TodayTotalsCard({required this.controller, required this.onOpenHistory});
 
   final AppController controller;
   final VoidCallback onOpenHistory;
 
   @override
+  State<_TodayTotalsCard> createState() => _TodayTotalsCardState();
+}
+
+class _TodayTotalsCardState extends State<_TodayTotalsCard> {
+  DateRange? _day;
+  Stream<PeriodTotals>? _totals;
+
+  @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final range = DateRange.day(DateTime.now());
+    // Reopened only when the date changes (after midnight).
+    final day = DateRange.day(DateTime.now());
+    if (_day != day) {
+      _day = day;
+      _totals = widget.controller.transactions.watchTotals(day);
+    }
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onOpenHistory,
+        onTap: widget.onOpenHistory,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           child: Column(
@@ -378,8 +401,7 @@ class _TodayTotalsCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               StreamBuilder<PeriodTotals>(
-                key: ValueKey(range),
-                stream: controller.transactions.watchTotals(range),
+                stream: _totals,
                 builder: (context, snap) =>
                     TotalsView(totals: snap.data ?? PeriodTotals.zero),
               ),

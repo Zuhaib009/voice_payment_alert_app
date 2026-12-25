@@ -65,11 +65,21 @@ class DateRange {
     return DateRange(start, DateTime(d.year, d.month, d.day + 1));
   }
 
+  /// From the start of [first] to the end of [last] (whole days).
+  factory DateRange.days(DateTime first, DateTime last) => DateRange(
+      DateTime(first.year, first.month, first.day),
+      DateTime(last.year, last.month, last.day + 1));
+
   factory DateRange.month(DateTime d) =>
       DateRange(DateTime(d.year, d.month), DateTime(d.year, d.month + 1));
 
   factory DateRange.year(DateTime d) =>
       DateRange(DateTime(d.year), DateTime(d.year + 1));
+
+  /// The last day included (the range ends at the start of the next day).
+  DateTime get lastDay => DateTime(end.year, end.month, end.day - 1);
+
+  bool get isSingleDay => DateRange.day(start) == this;
 
   int get startMs => start.millisecondsSinceEpoch;
   int get endMs => end.millisecondsSinceEpoch;
@@ -87,7 +97,9 @@ class TransactionsRepository {
 
   final AppDatabase _db;
 
-  Stream<List<TransactionRow>> watch(HistoryFilter filter) {
+  /// Transactions matching [filter], newest first; only those in [range]
+  /// when given.
+  Stream<List<TransactionRow>> watch(HistoryFilter filter, {DateRange? range}) {
     final query = _db.select(_db.transactions)
       ..orderBy([
         (t) => OrderingTerm.desc(t.timestampMs),
@@ -100,6 +112,11 @@ class TransactionsRepository {
         query.where((t) => t.type.equals(TransactionType.received.wireName));
       case HistoryFilter.sent:
         query.where((t) => t.type.equals(TransactionType.sent.wireName));
+    }
+    if (range != null) {
+      query.where((t) =>
+          t.timestampMs.isBiggerOrEqualValue(range.startMs) &
+          t.timestampMs.isSmallerThanValue(range.endMs));
     }
     return query.watch();
   }
@@ -116,16 +133,19 @@ class TransactionsRepository {
             ]))
           .watch();
 
-  /// Received and sent totals in [range], updated as rows change.
-  Stream<PeriodTotals> watchTotals(DateRange range) {
+  /// Received and sent totals in [range] (all dates when null), updated as
+  /// rows change.
+  Stream<PeriodTotals> watchTotals(DateRange? range) {
     final t = _db.transactions;
     final sum = t.amountMinor.sum();
     final count = t.id.count();
     final query = _db.selectOnly(t)
       ..addColumns([t.type, sum, count])
-      ..where(t.timestampMs.isBiggerOrEqualValue(range.startMs) &
-          t.timestampMs.isSmallerThanValue(range.endMs))
       ..groupBy([t.type]);
+    if (range != null) {
+      query.where(t.timestampMs.isBiggerOrEqualValue(range.startMs) &
+          t.timestampMs.isSmallerThanValue(range.endMs));
+    }
     return query.watch().map((rows) {
       var received = 0, sent = 0, receivedCount = 0, sentCount = 0;
       for (final row in rows) {

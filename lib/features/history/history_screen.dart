@@ -6,7 +6,7 @@ import '../../data/repositories.dart';
 import '../common/formatting.dart';
 import '../common/totals_view.dart';
 import '../common/transaction_tile.dart';
-import 'day_transactions_screen.dart';
+import 'date_range_sheet.dart';
 import 'transaction_detail_screen.dart';
 import '../../l10n/strings.dart';
 
@@ -19,6 +19,34 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   HistoryFilter _filter = HistoryFilter.all;
+
+  /// Selected dates; null shows all dates.
+  DateRange? _range;
+
+  // Queries are opened once per filter/date choice, not on every rebuild.
+  Stream<List<TransactionRow>>? _rows;
+  Stream<PeriodTotals>? _totals;
+  (HistoryFilter, DateRange?)? _rowsKey;
+  DateRange? _totalsKey;
+  bool _totalsOpened = false;
+
+  Stream<List<TransactionRow>> _rowsStream() {
+    final key = (_filter, _range);
+    if (_rows == null || _rowsKey != key) {
+      _rowsKey = key;
+      _rows = AppScope.of(context).transactions.watch(_filter, range: _range);
+    }
+    return _rows!;
+  }
+
+  Stream<PeriodTotals> _totalsStream() {
+    if (!_totalsOpened || _totalsKey != _range) {
+      _totalsOpened = true;
+      _totalsKey = _range;
+      _totals = AppScope.of(context).transactions.watchTotals(_range);
+    }
+    return _totals!;
+  }
 
   Future<void> _clearAll() async {
     final controller = AppScope.of(context);
@@ -42,6 +70,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (confirmed == true) await controller.transactions.clear();
   }
 
+  Future<void> _chooseDates() async {
+    final picked = await showDateRangeSheet(context, _range);
+    if (picked != null && mounted) setState(() => _range = picked.range);
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
@@ -51,9 +84,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: Text(s.navHistory),
         actions: [
           IconButton(
-            tooltip: s.selectDate,
+            tooltip: s.selectDates,
             icon: const Icon(Icons.calendar_month),
-            onPressed: () => pickDayAndOpen(context),
+            onPressed: _chooseDates,
           ),
           IconButton(
             tooltip: s.clearHistory,
@@ -63,20 +96,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ],
       ),
       body: StreamBuilder<List<TransactionRow>>(
-        stream: controller.transactions.watch(_filter),
+        stream: _rowsStream(),
         builder: (context, snap) {
           final rows = snap.data ?? const <TransactionRow>[];
           final header = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _SummaryCard(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(s.allTransactions,
-                    style: Theme.of(context).textTheme.titleSmall),
+              _SummaryCard(
+                range: _range,
+                totals: _totalsStream(),
+                onChoose: _chooseDates,
+                onShowAll: () => setState(() => _range = null),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                 child: SegmentedButton<HistoryFilter>(
                   segments: [
                     ButtonSegment(
@@ -107,7 +140,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 );
               }
-              if (rows.isEmpty) return const _EmptyHistory();
+              if (rows.isEmpty) {
+                return _EmptyHistory(
+                    message:
+                        _range == null ? s.noTransactions : s.noTransactionsInRange);
+              }
               final i = index - 1;
               final row = rows[i];
               final day = formatDay(row.timestampMs, s);
@@ -151,74 +188,56 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-enum _Period { today, month, year }
+/// Totals for the selected dates. Tapping the title changes the dates.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.range,
+    required this.totals,
+    required this.onChoose,
+    required this.onShowAll,
+  });
 
-/// Received and sent totals for today, this month or this year, plus a
-/// button that opens the calendar.
-class _SummaryCard extends StatefulWidget {
-  const _SummaryCard();
-
-  @override
-  State<_SummaryCard> createState() => _SummaryCardState();
-}
-
-class _SummaryCardState extends State<_SummaryCard> {
-  _Period _period = _Period.today;
+  final DateRange? range;
+  final Stream<PeriodTotals> totals;
+  final VoidCallback onChoose;
+  final VoidCallback onShowAll;
 
   @override
   Widget build(BuildContext context) {
-    final controller = AppScope.of(context);
     final s = S.of(context);
-    final now = DateTime.now();
-    final range = switch (_period) {
-      _Period.today => DateRange.day(now),
-      _Period.month => DateRange.month(now),
-      _Period.year => DateRange.year(now),
-    };
-    final label = switch (_period) {
-      _Period.today => formatDay(now.millisecondsSinceEpoch, s),
-      _Period.month => formatMonth(now, s.locale),
-      _Period.year => '${now.year}',
-    };
+    final text = Theme.of(context).textTheme;
+    final preset = presetName(range, s);
+    final title = preset ?? formatRange(range!, s);
+    final dates = range == null || preset == null ? null : formatRange(range!, s);
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(s.summary,
-                      style: Theme.of(context).textTheme.titleSmall),
-                ),
-                Text(label, style: Theme.of(context).textTheme.bodySmall),
-              ],
+            ListTile(
+              onTap: onChoose,
+              leading: const Icon(Icons.calendar_month),
+              title: Text(title,
+                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+              subtitle: dates == null || dates == title ? null : Text(dates),
+              trailing: range == null
+                  ? const Icon(Icons.arrow_drop_down)
+                  : IconButton(
+                      tooltip: s.showAllDates,
+                      icon: const Icon(Icons.close),
+                      onPressed: onShowAll,
+                    ),
             ),
-            const SizedBox(height: 8),
-            SegmentedButton<_Period>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: _Period.today, label: Text(s.today)),
-                ButtonSegment(value: _Period.month, label: Text(s.thisMonth)),
-                ButtonSegment(value: _Period.year, label: Text(s.thisYear)),
-              ],
-              selected: {_period},
-              onSelectionChanged: (p) => setState(() => _period = p.first),
-            ),
-            const SizedBox(height: 12),
-            StreamBuilder<PeriodTotals>(
-              key: ValueKey(range),
-              stream: controller.transactions.watchTotals(range),
-              builder: (context, snap) =>
-                  TotalsView(totals: snap.data ?? PeriodTotals.zero),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_month),
-              label: Text(s.selectDate),
-              onPressed: () => pickDayAndOpen(context),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: StreamBuilder<PeriodTotals>(
+                stream: totals,
+                builder: (context, snap) =>
+                    TotalsView(totals: snap.data ?? PeriodTotals.zero),
+              ),
             ),
           ],
         ),
@@ -228,7 +247,9 @@ class _SummaryCardState extends State<_SummaryCard> {
 }
 
 class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
+  const _EmptyHistory({required this.message});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +262,7 @@ class _EmptyHistory extends StatelessWidget {
             Icon(Icons.receipt_long_outlined,
                 size: 64, color: Theme.of(context).colorScheme.outline),
             const SizedBox(height: 12),
-            Text(S.of(context).noTransactions, textAlign: TextAlign.center),
+            Text(message, textAlign: TextAlign.center),
           ],
         ),
       ),

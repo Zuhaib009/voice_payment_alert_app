@@ -232,15 +232,18 @@ class S {
   String get net => _t('Net (received − sent)', 'خالص (موصول − بھیجی گئی)');
   String transactionsCount(int n) =>
       _t(n == 1 ? '1 transaction' : '$n transactions', '$n لین دین');
-  String get summary => _t('Summary', 'خلاصہ');
   String get thisMonth => _t('This month', 'اس مہینے');
   String get thisYear => _t('This year', 'اس سال');
-  String get selectDate => _t('Select date', 'تاریخ منتخب کریں');
-  String get noTransactionsOnDay =>
-      _t('No transactions on this day', 'اس دن کوئی لین دین نہیں');
-  String get previousDay => _t('Previous day', 'پچھلا دن');
-  String get nextDay => _t('Next day', 'اگلا دن');
-  String get allTransactions => _t('All transactions', 'تمام لین دین');
+  String get selectDates => _t('Select dates', 'تاریخیں منتخب کریں');
+  String get allDates => _t('All dates', 'تمام تاریخیں');
+  String get last7Days => _t('Last 7 days', 'پچھلے 7 دن');
+  String get oneDay => _t('One day…', 'ایک دن…');
+  String get dateRange => _t('Date range…', 'تاریخوں کی حد…');
+  String get dateRangeHint =>
+      _t('Choose the first and last day', 'پہلا اور آخری دن منتخب کریں');
+  String get showAllDates => _t('Show all dates', 'تمام تاریخیں دکھائیں');
+  String get noTransactionsInRange =>
+      _t('No transactions in these dates', 'ان تاریخوں میں کوئی لین دین نہیں');
   String get filterAll => _t('All', 'سب');
   String get received => _t('Received', 'موصول');
   String get sent => _t('Sent', 'بھیجی گئی');
