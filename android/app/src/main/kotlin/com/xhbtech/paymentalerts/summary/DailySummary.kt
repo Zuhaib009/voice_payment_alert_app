@@ -117,8 +117,11 @@ object DailySummary {
                 val start = yesterday.timeInMillis
                 val end = (yesterday.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
                 val totals = totals(context, start, end)
-                // A day without transactions is not worth a notification.
-                if (totals.count > 0) post(context, start, totals, settings.appLanguageUrdu)
+                // "No transactions" only once the app has recorded something,
+                // not to a new user on their first day.
+                if (totals.count > 0 || anyBefore(context, end)) {
+                    post(context, start, totals, settings.appLanguageUrdu)
+                }
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY_LAST_DAY, key).apply()
             }
@@ -149,9 +152,32 @@ object DailySummary {
         return DayTotals(rMinor, rCount, sMinor, sCount)
     }
 
+    private fun anyBefore(context: Context, endMs: Long): Boolean =
+        MoneyReaderDatabase.get(context).rawQuery(
+            "SELECT 1 FROM transactions WHERE timestamp_ms < ? LIMIT 1",
+            arrayOf(endMs.toString()),
+        ).use { it.moveToFirst() }
+
     fun text(dayStartMs: Long, t: DayTotals, urdu: Boolean): SummaryText {
         fun pkr(minor: Long) = "PKR " + AmountUtils.formatAmountMinor(minor)
         val net = (if (t.netMinor < 0) "−" else "") + pkr(kotlin.math.abs(t.netMinor))
+        if (t.count == 0) {
+            return if (urdu) {
+                SummaryText(
+                    title = "کل کا خلاصہ",
+                    short = "کل کوئی لین دین نہیں ہوا",
+                    long = "کل کوئی رقم موصول ہوئی نہ بھیجی گئی۔",
+                    date = SimpleDateFormat("EEEE، d MMMM", Locale("ur", "PK")).format(dayStartMs),
+                )
+            } else {
+                SummaryText(
+                    title = "Yesterday's summary",
+                    short = "No transactions yesterday",
+                    long = "No money was received or sent yesterday.",
+                    date = SimpleDateFormat("EEE, d MMM", Locale.ENGLISH).format(dayStartMs),
+                )
+            }
+        }
         return if (urdu) {
             val date = SimpleDateFormat("EEEE، d MMMM", Locale("ur", "PK")).format(dayStartMs)
             SummaryText(
