@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 
 import '../../ads/ads_controller.dart';
 import '../../app/app_scope.dart';
@@ -321,6 +322,21 @@ class _DailySummaryTiles extends StatelessWidget {
                     ),
                   )
                 : const SizedBox.shrink(),
+          ),
+        // Debug builds only: see the notification without waiting for midnight.
+        if (kDebugMode)
+          ListTile(
+            leading: const Icon(Icons.notification_add_outlined),
+            title: Text(t.testNotification),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final posted = await controller.bridge.showTestSummary();
+              if (!posted) {
+                await controller.requestNotifications();
+                return;
+              }
+              messenger.showSnackBar(SnackBar(content: Text(t.testNotificationSent)));
+            },
           ),
       ],
     );

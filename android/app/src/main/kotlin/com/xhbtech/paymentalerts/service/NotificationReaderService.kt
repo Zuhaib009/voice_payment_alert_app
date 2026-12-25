@@ -72,6 +72,13 @@ class NotificationReaderService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         try {
+            // Backup for the midnight alarm: any notification after midnight
+            // can trigger yesterday's summary.
+            DailySummary.checkDue(this)
+        } catch (e: Exception) {
+            Log.w(TAG, "Daily summary check failed", e)
+        }
+        try {
             handle(sbn)
         } catch (e: Exception) {
             // Never let one malformed notification crash the listener.

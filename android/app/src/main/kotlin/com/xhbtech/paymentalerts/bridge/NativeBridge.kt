@@ -73,6 +73,14 @@ class NativeBridge(private val activity: Activity, messenger: BinaryMessenger) :
             )
             "rebindListener" -> rebind(result)
             "requestNotificationPermission" -> result.success(requestNotifications())
+            "showTestSummary" -> AppExecutors.background.execute {
+                val posted = try {
+                    DailySummary.postTest(context)
+                } catch (e: Exception) {
+                    false
+                }
+                main.post { result.success(posted) }
+            }
             "scheduleDailySummary" -> {
                 DailySummary.schedule(context)
                 result.success(null)

@@ -40,8 +40,11 @@ data class SummaryText(val title: String, val short: String, val long: String, v
  * Shortly after midnight, posts a notification with the previous day's
  * received, sent and net totals.
  *
- * Uses an inexact alarm (setAndAllowWhileIdle), which needs no special
- * permission: Android may deliver it some minutes late to save battery.
+ * Android 11 and older (or when exact alarms are allowed anyway) get an
+ * exact alarm; newer versions an inexact one, which needs no special
+ * permission but may come late while the phone sleeps. As a backup the
+ * notification listener calls [checkDue] for every notification it sees,
+ * so the summary also comes as soon as anything arrives after midnight.
  * Alarms are cleared by a reboot, an app update or a force-stop, so
  * [schedule] runs again on boot, when the listener connects and whenever
  * the app is opened. Each day is summarised at most once.
@@ -84,8 +87,53 @@ object DailySummary {
         }
         val now = System.currentTimeMillis()
         val fireAt = nextFireTime(now, lastDay(context))
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fireAt, pending)
-        Log.i(TAG, "next summary at $fireAt")
+        val exact = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
+        if (exact) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fireAt, pending)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fireAt, pending)
+        }
+        Log.i(TAG, "next summary at $fireAt (exact=$exact)")
+    }
+
+    /** Day key of the last [checkDue] that found nothing to do (in memory). */
+    @Volatile
+    private var checkedDay: String? = null
+
+    /**
+     * Backup for a late or lost alarm, called for every notification the
+     * listener sees: posts yesterday's summary if it is due (after 00:05,
+     * before noon) and was not shown yet. Cheap when there is nothing to do.
+     */
+    fun checkDue(context: Context) {
+        val now = System.currentTimeMillis()
+        val today = startOfDay(now)
+        val todayKey = dayKey(today)
+        if (checkedDay == todayKey) return
+        val cal = Calendar.getInstance().apply { timeInMillis = now }
+        val minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        if (minutes < FIRE_MINUTE) return
+        val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, -1) }
+        if (lastDay(context) == dayKey(yesterday) || cal.get(Calendar.HOUR_OF_DAY) >= LATE_LIMIT_HOUR) {
+            checkedDay = todayKey
+            return
+        }
+        checkedDay = todayKey
+        val app = context.applicationContext
+        AppExecutors.background.execute { run(app) }
+    }
+
+    /**
+     * Debug builds only (Settings button): posts yesterday's summary right
+     * away, whatever was shown before. Returns false when notifications are
+     * not allowed.
+     */
+    fun postTest(context: Context): Boolean {
+        val settings = TransactionRepository(context).loadSettings()
+        val yesterday = startOfDay(System.currentTimeMillis()).apply { add(Calendar.DAY_OF_MONTH, -1) }
+        val start = yesterday.timeInMillis
+        val end = (yesterday.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
+        return post(context, start, totals(context, start, end), settings.appLanguageUrdu)
     }
 
     /**
@@ -106,8 +154,10 @@ object DailySummary {
         return todayFire.timeInMillis
     }
 
+    private val runLock = Any()
+
     /** Called by the alarm: summarises yesterday once, then schedules the next. */
-    fun run(context: Context) {
+    fun run(context: Context) = synchronized(runLock) {
         try {
             val repo = TransactionRepository(context)
             val settings = repo.loadSettings()
@@ -202,13 +252,13 @@ object DailySummary {
         }
     }
 
-    private fun post(context: Context, dayStartMs: Long, totals: DayTotals, urdu: Boolean) {
+    private fun post(context: Context, dayStartMs: Long, totals: DayTotals, urdu: Boolean): Boolean {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             Log.i(TAG, "notifications not allowed; summary skipped")
-            return
+            return false
         }
         val text = text(dayStartMs, totals, urdu)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
@@ -247,6 +297,8 @@ object DailySummary {
             .setOnlyAlertOnce(true)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
+        Log.i(TAG, "summary posted for $dayStartMs")
+        return true
     }
 
     private fun alarmIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(

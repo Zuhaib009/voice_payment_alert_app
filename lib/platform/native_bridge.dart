@@ -182,6 +182,11 @@ class NativeBridge {
     return _invoke<String>('requestNotificationPermission');
   }
 
+  /// Debug builds: posts yesterday's summary notification now. False when
+  /// notifications are not allowed (or not available).
+  Future<bool> showTestSummary() async =>
+      await _invoke<bool>('showTestSummary') ?? false;
+
   /// Re-arms (or cancels) the after-midnight summary alarm.
   Future<void> scheduleDailySummary() => _invoke<void>('scheduleDailySummary');
 

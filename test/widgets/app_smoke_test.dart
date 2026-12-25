@@ -374,6 +374,8 @@ void main() {
     expect(controller.settings.value.dailySummaryEnabled, isTrue);
     // The fake reports notifications as blocked: the Allow button shows.
     expect(find.text('Notifications are turned off for this app'), findsOneWidget);
+    // Debug builds (tests run as one) have a test-notification button.
+    expect(find.text('Send test notification (debug)', skipOffstage: false), findsOneWidget);
 
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     controller.openHistory.value = OpenHistoryRequest(yesterday);

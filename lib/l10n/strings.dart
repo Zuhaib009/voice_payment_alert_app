@@ -315,6 +315,10 @@ class S {
   String get dailySummaryHint => _t(
       "A notification after midnight with yesterday's received, sent and net amounts",
       'آدھی رات کے بعد ایک نوٹیفکیشن جس میں کل کی موصول، بھیجی گئی اور خالص رقم ہو');
+  String get testNotification =>
+      _t('Send test notification (debug)', 'ٹیسٹ نوٹیفکیشن بھیجیں (ڈیبگ)');
+  String get testNotificationSent =>
+      _t('Test notification sent', 'ٹیسٹ نوٹیفکیشن بھیج دیا گیا');
   String get notificationsBlocked =>
       _t('Notifications are turned off for this app', 'اس ایپ کے نوٹیفکیشن بند ہیں');
   String get automaticAnnouncements => _t('Automatic announcements', 'خودکار اعلانات');
