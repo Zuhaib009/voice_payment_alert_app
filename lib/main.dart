@@ -9,6 +9,7 @@ import 'data/app_settings.dart';
 import 'features/onboarding/language_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/shell/home_shell.dart';
+import 'l10n/strings.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -173,10 +174,52 @@ class _StartupError extends StatelessWidget {
   }
 }
 
-class MoneyReaderApp extends StatelessWidget {
+class MoneyReaderApp extends StatefulWidget {
   const MoneyReaderApp({super.key, required this.controller});
 
   final AppController controller;
+
+  @override
+  State<MoneyReaderApp> createState() => _MoneyReaderAppState();
+}
+
+class _MoneyReaderAppState extends State<MoneyReaderApp> {
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  AppController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller.storageError.addListener(_showStorageError);
+  }
+
+  @override
+  void didUpdateWidget(MoneyReaderApp old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.controller, controller)) {
+      old.controller.storageError.removeListener(_showStorageError);
+      controller.storageError.addListener(_showStorageError);
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.storageError.removeListener(_showStorageError);
+    super.dispose();
+  }
+
+  /// A setting could not be saved: say so, with the technical reason.
+  void _showStorageError() {
+    final error = controller.storageError.value;
+    final messenger = _messenger.currentState;
+    if (error == null || messenger == null) return;
+    final s = S.forCode(controller.settings.value.appLanguage);
+    messenger.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 10),
+      content: Text('${s.couldNotSave}\n$error', maxLines: 6),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +228,7 @@ class MoneyReaderApp extends StatelessWidget {
       child: ValueListenableBuilder<AppSettings>(
         valueListenable: controller.settings,
         builder: (context, settings, _) => MaterialApp(
+          scaffoldMessengerKey: _messenger,
           title: 'Voice Payment Alert',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),

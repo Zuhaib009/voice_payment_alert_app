@@ -170,7 +170,7 @@ class AppController with WidgetsBindingObserver {
   Future<void> _init() async {
     settings.value = await settingsRepo.load();
     _settingsSub = settingsRepo.watch().listen((s) {
-      settings.value = s;
+      settings.value = s.withValues(_unsaved);
       bridge.invalidateCaches();
     });
     _appsSub = monitoredApps.watch().listen((_) => bridge.invalidateCaches());
@@ -228,8 +228,28 @@ class AppController with WidgetsBindingObserver {
     }
   }
 
-  Future<void> setSetting(String key, Object value) =>
-      settingsRepo.set(key, value);
+  /// Saves a setting. The new value applies at once, before the database
+  /// write finishes; if the write fails the value still applies for this
+  /// run of the app (so a screen never gets stuck) and [storageError]
+  /// reports the failure.
+  Future<void> setSetting(String key, Object value) async {
+    final text = value.toString();
+    _unsaved[key] = text;
+    settings.value = settings.value.withValues({key: text});
+    try {
+      await settingsRepo.set(key, value);
+      _unsaved.remove(key);
+    } catch (e, st) {
+      debugPrint('Saving setting $key failed: $e\n$st');
+      storageError.value = '$e';
+    }
+  }
+
+  /// Settings whose database write failed, kept on top of stored values.
+  final Map<String, String> _unsaved = {};
+
+  /// Last database write failure, shown to the user; null when none.
+  final ValueNotifier<String?> storageError = ValueNotifier(null);
 
   /// Runs pasted or typed text through the pipeline (native on Android).
   Future<ProcessTextResult> processText(String text) async {

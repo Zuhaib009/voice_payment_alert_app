@@ -306,6 +306,9 @@ class S {
   // -------------------------------------------------------------- settings
   String get appLanguage => _t('App language', 'ایپ کی زبان');
   String get announcements => _t('Announcements', 'اعلانات');
+  String get couldNotSave => _t(
+      "Couldn't save the setting on this phone. It applies until the app is closed.",
+      'یہ سیٹنگ اس فون پر محفوظ نہیں ہو سکی۔ ایپ بند ہونے تک لاگو رہے گی۔');
   String get dailySummary => _t('Daily summary', 'روزانہ خلاصہ');
   String get dailySummarySwitch =>
       _t('Summary notification every night', 'ہر رات خلاصے کا نوٹیفکیشن');

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -337,6 +337,12 @@ void main() {
     await tester.pump();
     expect(find.text('Choose your language'), findsNothing);
     expect(find.text('Voice Payment Alert is ON'), findsOneWidget);
+    // Let the home screen's queries finish before closing the database.
+    await tester.pumpWidget(const SizedBox());
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    }
     await tester.runAsync(controller.dispose);
   });
 
@@ -386,4 +392,51 @@ void main() {
 
     await tester.runAsync(controller.dispose);
   });
+
+  testWidgets('the language screen moves on even when saving fails', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    final failing = _FailingSettingsWrites();
+    final controller = await tester.runAsync(() => AppController.forTesting(
+          db: AppDatabase(NativeDatabase.memory().interceptWith(failing)),
+          bridge: FakeBridge(const NativeStatus(platform: 'android')),
+          parser: TransactionParser(ParsingConfig.fromJsonString(
+              File('assets/config/parsing_rules.json').readAsStringSync())),
+          isAndroid: true,
+        ));
+    failing.enabled = true;
+    await tester.pumpWidget(MoneyReaderApp(controller: controller!));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+    expect(find.text('Choose your language'), findsOneWidget);
+
+    await tester.tap(find.text('English'));
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    expect(find.text('Choose your language'), findsNothing);
+    expect(find.text('Welcome to Voice Payment Alert'), findsOneWidget);
+    expect(find.textContaining("Couldn't save the setting"), findsOneWidget);
+    expect(find.textContaining('disk I/O'), findsOneWidget);
+
+    failing.enabled = false;
+    await tester.runAsync(controller.dispose);
+  });
+}
+
+/// Makes every write to app_settings fail, like a phone whose database
+/// rejects the statement.
+class _FailingSettingsWrites extends QueryInterceptor {
+  bool enabled = false;
+
+  @override
+  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) {
+    if (enabled && statement.contains('app_settings')) {
+      throw StateError('disk I/O error (simulated)');
+    }
+    return super.runInsert(executor, statement, args);
+  }
 }

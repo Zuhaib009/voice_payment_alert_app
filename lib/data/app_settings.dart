@@ -61,6 +61,10 @@ class AppSettings {
 
   final Map<String, String> _values;
 
+  /// A copy with [extra] values on top (settings not yet saved).
+  AppSettings withValues(Map<String, String> extra) =>
+      extra.isEmpty ? this : AppSettings({..._values, ...extra});
+
   bool _bool(String key, bool fallback) {
     final v = _values[key];
     return v == null ? fallback : v == 'true';
