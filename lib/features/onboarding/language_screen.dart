@@ -12,8 +12,12 @@ class LanguageScreen extends StatelessWidget {
 
   Future<void> _choose(BuildContext context, String code) async {
     final controller = AppScope.of(context);
-    await controller.setSetting(SettingKeys.language, code);
-    await controller.setSetting(SettingKeys.appLanguage, code);
+    // Both apply at once (before their database writes finish), so a slow
+    // or stuck write can never keep this screen open.
+    await Future.wait([
+      controller.setSetting(SettingKeys.appLanguage, code),
+      controller.setSetting(SettingKeys.language, code),
+    ]);
   }
 
   @override

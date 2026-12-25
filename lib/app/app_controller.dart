@@ -237,13 +237,16 @@ class AppController with WidgetsBindingObserver {
     _unsaved[key] = text;
     settings.value = settings.value.withValues({key: text});
     try {
-      await settingsRepo.set(key, value);
+      await settingsRepo.set(key, value).timeout(settingWriteTimeout);
       _unsaved.remove(key);
     } catch (e, st) {
       debugPrint('Saving setting $key failed: $e\n$st');
       storageError.value = '$e';
     }
   }
+
+  /// A write that takes longer counts as failed (reported, app goes on).
+  static const settingWriteTimeout = Duration(seconds: 8);
 
   /// Settings whose database write failed, kept on top of stored values.
   final Map<String, String> _unsaved = {};

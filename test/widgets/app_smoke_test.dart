@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -425,6 +426,42 @@ void main() {
     failing.enabled = false;
     await tester.runAsync(controller.dispose);
   });
+
+  testWidgets('the language screen moves on even when saving hangs', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+
+    final failing = _FailingSettingsWrites()..hang = true;
+    final controller = await tester.runAsync(() => AppController.forTesting(
+          db: AppDatabase(NativeDatabase.memory().interceptWith(failing)),
+          bridge: FakeBridge(const NativeStatus(platform: 'android')),
+          parser: TransactionParser(ParsingConfig.fromJsonString(
+              File('assets/config/parsing_rules.json').readAsStringSync())),
+          isAndroid: true,
+        ));
+    failing.enabled = true;
+    await tester.pumpWidget(MoneyReaderApp(controller: controller!));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump();
+
+    await tester.tap(find.text('English'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Choose your language'), findsNothing);
+    expect(find.text('Welcome to Voice Payment Alert'), findsOneWidget);
+
+    // After the time limit the stuck write is reported.
+    await tester.pump(AppController.settingWriteTimeout + const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.textContaining("Couldn't save the setting"), findsOneWidget);
+    expect(find.textContaining('TimeoutException'), findsOneWidget);
+
+    failing.enabled = false;
+    failing.release();
+    await tester.pump(const Duration(seconds: 11));
+    await tester.runAsync(controller.dispose);
+  });
 }
 
 /// Makes every write to app_settings fail, like a phone whose database
@@ -432,9 +469,25 @@ void main() {
 class _FailingSettingsWrites extends QueryInterceptor {
   bool enabled = false;
 
+  /// Writes never finish (until [release]) instead of failing.
+  bool hang = false;
+  final _stuck = <Completer<int>>[];
+
+  void release() {
+    for (final c in _stuck) {
+      c.completeError(StateError('released'));
+    }
+    _stuck.clear();
+  }
+
   @override
   Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) {
     if (enabled && statement.contains('app_settings')) {
+      if (hang) {
+        final c = Completer<int>();
+        _stuck.add(c);
+        return c.future;
+      }
       throw StateError('disk I/O error (simulated)');
     }
     return super.runInsert(executor, statement, args);
