@@ -19,10 +19,10 @@ abstract final class AdConfig {
       bool.fromEnvironment('ADS_ENABLED', defaultValue: true);
 
   // ---- Your production ad unit IDs (ca-app-pub-XXXXXXXX/NNNNNNNNNN) ----
-  static const String _androidBanner = '';
-  static const String _androidInterstitial = '';
-  static const String _androidRewarded = '';
-  static const String _androidAppOpen = '';
+  static const String _androidBanner = 'ca-app-pub-6078052279576921/8801798529';
+  static const String _androidInterstitial = 'ca-app-pub-6078052279576921/2787567862';
+  static const String _androidRewarded = 'ca-app-pub-6078052279576921/2655705925';
+  static const String _androidAppOpen = 'ca-app-pub-6078052279576921/4285995130';
   static const String _iosBanner = '';
   static const String _iosInterstitial = '';
   static const String _iosRewarded = '';
