@@ -27,6 +27,10 @@ String formatDateTime(int ms, [String locale = 'en']) =>
 String formatTime(int ms, [String locale = 'en']) =>
     _format('h:mm a', locale).format(DateTime.fromMillisecondsSinceEpoch(ms));
 
+/// "December 2026" style month name.
+String formatMonth(DateTime d, [String locale = 'en']) =>
+    _format('MMMM yyyy', locale).format(d);
+
 String formatDay(int ms, [S s = S.english]) {
   final date = DateTime.fromMillisecondsSinceEpoch(ms);
   final now = DateTime.now();

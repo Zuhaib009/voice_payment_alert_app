@@ -228,6 +228,19 @@ class S {
       'All saved transactions will be permanently deleted from this device.',
       'تمام محفوظ لین دین اس ڈیوائس سے مستقل طور پر حذف ہو جائیں گے۔');
   String get clear => _t('Clear', 'صاف کریں');
+  String get todaysTotal => _t("Today's total", 'آج کا حساب');
+  String get net => _t('Net (received − sent)', 'خالص (موصول − بھیجی گئی)');
+  String transactionsCount(int n) =>
+      _t(n == 1 ? '1 transaction' : '$n transactions', '$n لین دین');
+  String get summary => _t('Summary', 'خلاصہ');
+  String get thisMonth => _t('This month', 'اس مہینے');
+  String get thisYear => _t('This year', 'اس سال');
+  String get selectDate => _t('Select date', 'تاریخ منتخب کریں');
+  String get noTransactionsOnDay =>
+      _t('No transactions on this day', 'اس دن کوئی لین دین نہیں');
+  String get previousDay => _t('Previous day', 'پچھلا دن');
+  String get nextDay => _t('Next day', 'اگلا دن');
+  String get allTransactions => _t('All transactions', 'تمام لین دین');
   String get filterAll => _t('All', 'سب');
   String get received => _t('Received', 'موصول');
   String get sent => _t('Sent', 'بھیجی گئی');

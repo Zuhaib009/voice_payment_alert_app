@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
+
 import '../../app/app_controller.dart';
 import '../../app/app_scope.dart';
 import '../../data/app_database.dart';
 import '../../data/app_settings.dart';
+import '../../data/repositories.dart';
 import '../../platform/native_status.dart';
 import '../common/formatting.dart';
 import '../common/manual_entry_sheet.dart';
 import '../common/status_tile.dart';
-import '../common/transaction_tile.dart';
+import '../common/totals_view.dart';
 import '../history/transaction_detail_screen.dart';
 import '../../l10n/strings.dart';
 
@@ -175,36 +178,211 @@ class _StatsRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: StreamBuilder<TransactionRow?>(
-            stream: controller.transactions.watchLatest(),
-            builder: (context, snap) {
-              final row = snap.data;
-              return Column(
+        _LastTransactionCard(controller: controller),
+        const SizedBox(height: 12),
+        _TodayTotalsCard(controller: controller, onOpenHistory: onOpenHistory),
+      ],
+    );
+  }
+}
+
+/// Everything about the most recent transaction.
+class _LastTransactionCard extends StatelessWidget {
+  const _LastTransactionCard({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final s = S.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: StreamBuilder<TransactionRow?>(
+        stream: controller.transactions.watchLatest(),
+        builder: (context, snap) {
+          final row = snap.data;
+          if (row == null) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: Text(s.latestTransaction, style: text.labelLarge),
+                ),
+                ListTile(
+                  title: Text(s.nothingYet),
+                  subtitle: Text(s.newTransactionsAppear),
+                ),
+              ],
+            );
+          }
+          final color = row.isReceived
+              ? theme.colorScheme.received
+              : theme.colorScheme.sent;
+          final channel = switch (row.channel) {
+            'sms' => s.sms,
+            'notification' => s.channelNotification,
+            _ => s.channelManual,
+          };
+          return InkWell(
+            onTap: () => openTransactionDetail(context, row),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    child: Text(s.latestTransaction, style: text.labelLarge),
+                  Row(
+                    children: [
+                      Expanded(
+                          child: Text(s.latestTransaction, style: text.labelLarge)),
+                      IconButton(
+                        tooltip: s.announceAgain,
+                        icon: const Icon(Icons.volume_up_outlined),
+                        onPressed: () => controller.announce(
+                          type: row.txType,
+                          amountMinor: row.amountMinor,
+                          counterparty: row.counterparty,
+                        ),
+                      ),
+                    ],
                   ),
-                  if (row == null)
-                    ListTile(
-                      title: Text(s.nothingYet),
-                      subtitle: Text(s.newTransactionsAppear),
-                    )
-                  else
-                    TransactionTile(
-                      row: row,
-                      showDate: true,
-                      onTap: () => openTransactionDetail(context, row),
-                    ),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: color.withValues(alpha: 0.14),
+                        foregroundColor: color,
+                        child: Icon(
+                            row.isReceived ? Icons.south_west : Icons.north_east),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(row.isReceived ? s.received : s.sent,
+                                style: text.bodyMedium?.copyWith(color: color)),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                '${row.isReceived ? '+' : '−'} '
+                                '${formatMoney(row.amountMinor, currency: row.currency)}',
+                                style: text.headlineSmall?.copyWith(
+                                    color: color, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _InfoLine(
+                    icon: Icons.person_outline,
+                    label: row.isReceived ? s.sender : s.recipient,
+                    value: row.counterparty ?? s.unknown,
+                  ),
+                  _InfoLine(
+                    icon: Icons.schedule,
+                    label: s.dateAndTime,
+                    value: formatDateTime(row.timestampMs, s.locale),
+                  ),
+                  _InfoLine(
+                    icon: Icons.apps,
+                    label: s.source,
+                    value: row.sourceLabel,
+                  ),
+                  _InfoLine(
+                    icon: Icons.notifications_none,
+                    label: s.detectedVia,
+                    value: channel,
+                  ),
+                  _InfoLine(
+                    icon: Icons.record_voice_over_outlined,
+                    label: s.announced,
+                    value: row.announced ? s.yes : s.no,
+                  ),
                 ],
-              );
-            },
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 6, end: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: muted),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 110,
+            child: Text(label, style: text.bodySmall?.copyWith(color: muted)),
+          ),
+          Expanded(child: Text(value, style: text.bodyMedium)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Today's received and sent totals.
+class _TodayTotalsCard extends StatelessWidget {
+  const _TodayTotalsCard({required this.controller, required this.onOpenHistory});
+
+  final AppController controller;
+  final VoidCallback onOpenHistory;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final range = DateRange.day(DateTime.now());
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpenHistory,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(s.todaysTotal,
+                        style: Theme.of(context).textTheme.labelLarge),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              const SizedBox(height: 12),
+              StreamBuilder<PeriodTotals>(
+                key: ValueKey(range),
+                stream: controller.transactions.watchTotals(range),
+                builder: (context, snap) =>
+                    TotalsView(totals: snap.data ?? PeriodTotals.zero),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

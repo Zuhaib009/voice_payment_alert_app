@@ -29,6 +29,56 @@ class SettingsRepository {
 
 enum HistoryFilter { all, received, sent }
 
+/// Received and sent totals (in paisa) for a period.
+class PeriodTotals {
+  const PeriodTotals({
+    this.receivedMinor = 0,
+    this.sentMinor = 0,
+    this.receivedCount = 0,
+    this.sentCount = 0,
+  });
+
+  final int receivedMinor;
+  final int sentMinor;
+  final int receivedCount;
+  final int sentCount;
+
+  /// Received minus sent.
+  int get netMinor => receivedMinor - sentMinor;
+  int get count => receivedCount + sentCount;
+
+  static const zero = PeriodTotals();
+}
+
+/// A half-open time range [start, end) in local time.
+class DateRange {
+  const DateRange(this.start, this.end);
+
+  final DateTime start;
+  final DateTime end;
+
+  factory DateRange.day(DateTime d) {
+    final start = DateTime(d.year, d.month, d.day);
+    return DateRange(start, DateTime(d.year, d.month, d.day + 1));
+  }
+
+  factory DateRange.month(DateTime d) =>
+      DateRange(DateTime(d.year, d.month), DateTime(d.year, d.month + 1));
+
+  factory DateRange.year(DateTime d) =>
+      DateRange(DateTime(d.year), DateTime(d.year + 1));
+
+  int get startMs => start.millisecondsSinceEpoch;
+  int get endMs => end.millisecondsSinceEpoch;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DateRange && other.start == start && other.end == end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
+}
+
 class TransactionsRepository {
   TransactionsRepository(this._db);
 
@@ -49,6 +99,58 @@ class TransactionsRepository {
         query.where((t) => t.type.equals(TransactionType.sent.wireName));
     }
     return query.watch();
+  }
+
+  /// Transactions in [range], newest first.
+  Stream<List<TransactionRow>> watchRange(DateRange range) =>
+      (_db.select(_db.transactions)
+            ..where((t) =>
+                t.timestampMs.isBiggerOrEqualValue(range.startMs) &
+                t.timestampMs.isSmallerThanValue(range.endMs))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.timestampMs),
+              (t) => OrderingTerm.desc(t.id),
+            ]))
+          .watch();
+
+  /// Received and sent totals in [range], updated as rows change.
+  Stream<PeriodTotals> watchTotals(DateRange range) {
+    final t = _db.transactions;
+    final sum = t.amountMinor.sum();
+    final count = t.id.count();
+    final query = _db.selectOnly(t)
+      ..addColumns([t.type, sum, count])
+      ..where(t.timestampMs.isBiggerOrEqualValue(range.startMs) &
+          t.timestampMs.isSmallerThanValue(range.endMs))
+      ..groupBy([t.type]);
+    return query.watch().map((rows) {
+      var received = 0, sent = 0, receivedCount = 0, sentCount = 0;
+      for (final row in rows) {
+        final type = row.read(t.type);
+        if (type == TransactionType.received.wireName) {
+          received = row.read(sum) ?? 0;
+          receivedCount = row.read(count) ?? 0;
+        } else if (type == TransactionType.sent.wireName) {
+          sent = row.read(sum) ?? 0;
+          sentCount = row.read(count) ?? 0;
+        }
+      }
+      return PeriodTotals(
+        receivedMinor: received,
+        sentMinor: sent,
+        receivedCount: receivedCount,
+        sentCount: sentCount,
+      );
+    });
+  }
+
+  /// Time of the oldest stored transaction, or null when there are none.
+  Future<DateTime?> oldestDate() async {
+    final t = _db.transactions;
+    final min = t.timestampMs.min();
+    final row = await (_db.selectOnly(t)..addColumns([min])).getSingle();
+    final ms = row.read(min);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
   Stream<TransactionRow?> watchLatest() {

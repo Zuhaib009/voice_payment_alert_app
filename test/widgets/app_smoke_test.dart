@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:money_reader/features/history/day_transactions_screen.dart';
 import 'package:money_reader/app/app_controller.dart';
 import 'package:money_reader/data/app_database.dart';
 import 'package:money_reader/data/app_settings.dart';
@@ -101,6 +102,15 @@ void main() {
       await tester.pump();
 
       expect(find.text('Voice Payment Alert is ON'), findsOneWidget);
+      // Home: last transaction with its details, and today's totals.
+      await tester.scrollUntilVisible(find.text("Today's total"), 300,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Ahmed Khan'), findsOneWidget);
+      expect(find.text('+ PKR 5,000'), findsOneWidget);
+      expect(find.text('1 transaction'), findsOneWidget);
+      await tester.scrollUntilVisible(
+          find.text('Voice Payment Alert is ON'), -300,
+          scrollable: find.byType(Scrollable).first);
       if (android) {
         expect(find.textContaining('force-stopped'), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Background service'), 300,
@@ -125,6 +135,25 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pumpAndSettle();
       expect(find.text('From Ahmed Khan'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
+      await tester.tap(find.text('This month'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(find.text('1 transaction'), findsOneWidget);
+
+      // Calendar: pick today and see that day's transactions and totals.
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Select date'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(find.byType(DayTransactionsScreen), findsOneWidget);
+      expect(find.text('From Ahmed Khan'), findsOneWidget);
+      expect(find.text('1 transaction'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('From Ahmed Khan'));
       await tester.pumpAndSettle();
       expect(find.text('PKR 5,000'), findsOneWidget);
