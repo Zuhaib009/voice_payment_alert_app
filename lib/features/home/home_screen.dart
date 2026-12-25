@@ -35,12 +35,16 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: () => showManualEntrySheet(context),
-        icon: const Icon(Icons.content_paste_go),
-        label: Text(s.readMessage),
-      ),
+      // iOS can't read notifications, so pasting a message is the only way
+      // in there. Android detects transactions by itself: no button.
+      floatingActionButton: controller.isAndroid
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: () => showManualEntrySheet(context),
+              icon: const Icon(Icons.content_paste_go),
+              label: Text(s.readMessage),
+            ),
       body: ListenableBuilder(
         listenable: Listenable.merge([controller.settings, controller.status]),
         builder: (context, _) {
@@ -49,7 +53,7 @@ class HomeScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: controller.refreshStatus,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: EdgeInsets.fromLTRB(16, 8, 16, controller.isAndroid ? 24 : 96),
               children: [
                 if (status.isAndroid &&
                     status.lastForceStopMs > settings.forceStopAcknowledgedMs)

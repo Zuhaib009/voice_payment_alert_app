@@ -279,10 +279,10 @@ Ads come from AdMob through the official `google_mobile_ads` plugin (code in `li
 | Where | Format | Rule |
 |---|---|---|
 | Bottom of Home, History, Applications | Anchored adaptive banner | Always, with a gap above the navigation bar (against accidental taps). Hidden on Settings and onboarding. |
-| Closing a transaction's details, closing *Read a message* | Full-screen (video) interstitial | At most once every **3 minutes** and **6 times a day**, none in the **first 24 hours** after install, never while an announcement is speaking or queued. |
+| Closing a transaction's details, closing *Read a message* (iOS) | Full-screen (video) interstitial | At most once every **3 minutes** and **6 times a day**, none in the **first 24 hours** after install, never while an announcement is speaking or queued. |
 | Settings → *Watch a video, remove ads for 24 hours* | Rewarded video | Only when the user taps it. Removes banners and full-screen ads for 24 hours; watching again adds 24 hours. |
 
-**Testing the video ads.** Debug and profile builds (`flutter run`) use Google's test ads and relaxed rules (`AdPolicy.testing`): no 24-hour wait and 30 seconds between full-screen ads, so you see one the first time you close a transaction's details or the *Read a message* sheet. Release builds use the normal rules above. The rewarded video is always in Settings → *Watch a video, remove ads for 24 hours*. Ads need an internet connection; if Google's consent form was declined in a region that requires consent, no ads are shown.
+**Testing the video ads.** Debug and profile builds (`flutter run`) use Google's test ads and relaxed rules (`AdPolicy.testing`): no 24-hour wait and 30 seconds between full-screen ads, so you see one the first time you close a transaction's details (or, on iOS, the *Read a message* sheet). Release builds use the normal rules above. The rewarded video is always in Settings → *Watch a video, remove ads for 24 hours*. Ads need an internet connection; if Google's consent form was declined in a region that requires consent, no ads are shown.
 
 No app-open ads: people open the app to check that it works, and an ad there is the fastest way to get uninstalled. Ads only appear while the app is on screen; background announcements never trigger an ad.
 

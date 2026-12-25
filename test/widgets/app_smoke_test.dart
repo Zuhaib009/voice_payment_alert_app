@@ -102,6 +102,8 @@ void main() {
       await tester.pump();
 
       expect(find.text('Voice Payment Alert is ON'), findsOneWidget);
+      // "Read a message" only on iOS, which can't read notifications.
+      expect(find.text('Read a message'), android ? findsNothing : findsOneWidget);
       // Home: last transaction with its details, and today's totals.
       await tester.scrollUntilVisible(find.text("Today's total"), 300,
           scrollable: find.byType(Scrollable).first);

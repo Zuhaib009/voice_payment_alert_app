@@ -53,7 +53,7 @@ const _english = PrivacyPolicy(
           'JazzCash, Easypaisa, bank apps and your SMS app). The app reads the title and text '
           'to find transaction details. Notifications from apps you have not selected are '
           'ignored without their text being read.',
-      '• Messages you paste into the app with "Read a message".',
+      '• On iPhone, messages you paste into the app with "Read a message".',
       '• The list of apps installed on your phone that can be opened from the launcher, only '
           'to let you choose which apps to monitor. This list is not stored or sent anywhere.',
       'The app does not have permission to read your SMS inbox, contacts, call log, location, '
@@ -139,7 +139,7 @@ const _urdu = PrivacyPolicy(
       '• ایپس ٹیب میں آپ کی منتخب کردہ ایپس کے نوٹیفکیشن (مثلاً جاز کیش، ایزی پیسہ، بینک ایپس اور آپ کی '
           'ایس ایم ایس ایپ)۔ ایپ لین دین کی تفصیل جاننے کے لیے عنوان اور متن پڑھتی ہے۔ جو ایپس آپ نے '
           'منتخب نہیں کیں ان کے نوٹیفکیشن متن پڑھے بغیر نظرانداز کر دیے جاتے ہیں۔',
-      '• وہ پیغامات جو آپ "پیغام پڑھیں" کے ذریعے ایپ میں پیسٹ کرتے ہیں۔',
+      '• آئی فون پر، وہ پیغامات جو آپ "پیغام پڑھیں" کے ذریعے ایپ میں پیسٹ کرتے ہیں۔',
       '• آپ کے فون پر انسٹال وہ ایپس جو لانچر سے کھلتی ہیں، صرف اس لیے کہ آپ نگرانی کے لیے ایپس '
           'منتخب کر سکیں۔ یہ فہرست نہ محفوظ کی جاتی ہے نہ کہیں بھیجی جاتی ہے۔',
       'ایپ کو آپ کے ایس ایم ایس ان باکس، کانٹیکٹس، کال لاگ، لوکیشن، کیمرہ، مائیکروفون یا فائلز تک '
