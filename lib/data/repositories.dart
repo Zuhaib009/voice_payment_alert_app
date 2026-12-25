@@ -22,9 +22,12 @@ class SettingsRepository {
     return AppSettings({for (final r in rows) r.key: r.value});
   }
 
-  Future<void> set(String key, Object value) => _db
-      .into(_db.appSettingsTable)
-      .insertOnConflictUpdate(SettingRow(key: key, value: value.toString()));
+  // INSERT OR REPLACE, not insertOnConflictUpdate: the upsert syntax
+  // (ON CONFLICT DO UPDATE) needs SQLite 3.24, and Android 10 and older ship
+  // 3.22, where it is a syntax error.
+  Future<void> set(String key, Object value) => _db.into(_db.appSettingsTable).insert(
+      SettingRow(key: key, value: value.toString()),
+      mode: InsertMode.insertOrReplace);
 }
 
 enum HistoryFilter { all, received, sent }
@@ -228,11 +231,13 @@ class MonitoredAppsRepository {
 
   Future<void> upsert(String packageName, String label,
           {bool enabled = true, bool builtin = false}) =>
-      _db.into(_db.monitoredApps).insertOnConflictUpdate(MonitoredAppRow(
+      _db.into(_db.monitoredApps).insert(
+          MonitoredAppRow(
           packageName: packageName,
           label: label,
           enabled: enabled,
-          builtin: builtin));
+          builtin: builtin),
+          mode: InsertMode.insertOrReplace); // see SettingsRepository.set
 
   Future<void> setEnabled(String packageName, bool enabled) =>
       (_db.update(_db.monitoredApps)
