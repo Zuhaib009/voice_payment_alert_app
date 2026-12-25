@@ -94,14 +94,24 @@ class NativeBridge {
     return map == null ? NativeStatus.unknown : NativeStatus.fromMap(map);
   }
 
-  Future<void> openNotificationAccessSettings() =>
-      _invoke<void>('openNotificationAccessSettings');
+  /// Called just before the app sends the user to a system screen, so the
+  /// return isn't treated as a fresh app open (no app open ad then).
+  VoidCallback? onOpensSystemScreen;
 
+  Future<void> openNotificationAccessSettings() {
+    onOpensSystemScreen?.call();
+    return _invoke<void>('openNotificationAccessSettings');
+  }
 
-  Future<void> openBatteryOptimizationSettings() =>
-      _invoke<void>('openBatteryOptimizationSettings');
+  Future<void> openBatteryOptimizationSettings() {
+    onOpensSystemScreen?.call();
+    return _invoke<void>('openBatteryOptimizationSettings');
+  }
 
-  Future<void> openAppDetails() => _invoke<void>('openAppDetails');
+  Future<void> openAppDetails() {
+    onOpensSystemScreen?.call();
+    return _invoke<void>('openAppDetails');
+  }
 
   Future<bool> rebindListener() async =>
       await _invoke<bool>('rebindListener') ?? false;
@@ -144,8 +154,10 @@ class NativeBridge {
       false;
 
   /// Opens the system text-to-speech settings (to install voices).
-  Future<bool> openTtsSettings() async =>
-      await _invoke<bool>('openTtsSettings') ?? false;
+  Future<bool> openTtsSettings() async {
+    onOpensSystemScreen?.call();
+    return await _invoke<bool>('openTtsSettings') ?? false;
+  }
 
   /// Installed voices for a language code (`ur` or `en`).
   Future<List<TtsVoice>> getVoices(String language) async {
@@ -165,8 +177,10 @@ class NativeBridge {
   /// Asks to allow notifications: the system dialog where Android still shows
   /// it, otherwise the app's notification settings. Returns `dialog`,
   /// `settings`, `granted`, or null where not available.
-  Future<String?> requestNotificationPermission() =>
-      _invoke<String>('requestNotificationPermission');
+  Future<String?> requestNotificationPermission() {
+    onOpensSystemScreen?.call();
+    return _invoke<String>('requestNotificationPermission');
+  }
 
   /// Re-arms (or cancels) the after-midnight summary alarm.
   Future<void> scheduleDailySummary() => _invoke<void>('scheduleDailySummary');

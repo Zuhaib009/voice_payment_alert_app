@@ -46,6 +46,7 @@ class AppController with WidgetsBindingObserver {
       isSpeaking: bridge.isSpeaking,
       policy: AdPolicy.current,
     );
+    bridge.onOpensSystemScreen = ads.skipNextReturn;
   }
 
   /// Banner, full-screen and rewarded ads; started by the home screen.
@@ -216,7 +217,9 @@ class AppController with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) ads.onBackground();
     if (state == AppLifecycleState.resumed) {
+      ads.onForeground();
       // The native side may have written while the UI was paused, and the
       // user may have changed permissions in system settings.
       db.notifyExternalChange();

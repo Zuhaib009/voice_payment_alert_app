@@ -22,9 +22,11 @@ abstract final class AdConfig {
   static const String _androidBanner = '';
   static const String _androidInterstitial = '';
   static const String _androidRewarded = '';
+  static const String _androidAppOpen = '';
   static const String _iosBanner = '';
   static const String _iosInterstitial = '';
   static const String _iosRewarded = '';
+  static const String _iosAppOpen = '';
 
   // ---- Google's official test ad unit IDs ----
   static const String _testAndroidBanner = 'ca-app-pub-3940256099942544/9214589741';
@@ -33,6 +35,8 @@ abstract final class AdConfig {
   static const String _testIosBanner = 'ca-app-pub-3940256099942544/2435281174';
   static const String _testIosInterstitial = 'ca-app-pub-3940256099942544/5135589807'; // video
   static const String _testIosRewarded = 'ca-app-pub-3940256099942544/1712485313';
+  static const String _testAndroidAppOpen = 'ca-app-pub-3940256099942544/9257395921';
+  static const String _testIosAppOpen = 'ca-app-pub-3940256099942544/5575463023';
 
   static bool get _android => Platform.isAndroid;
 
@@ -45,6 +49,10 @@ abstract final class AdConfig {
   static String get interstitialId => _android
       ? _pick(_androidInterstitial, _testAndroidInterstitial)
       : _pick(_iosInterstitial, _testIosInterstitial);
+  /// Full-screen ad shown when the app is opened or brought back.
+  static String get appOpenId => _android
+      ? _pick(_androidAppOpen, _testAndroidAppOpen)
+      : _pick(_iosAppOpen, _testIosAppOpen);
   static String get rewardedId => _android
       ? _pick(_androidRewarded, _testAndroidRewarded)
       : _pick(_iosRewarded, _testIosRewarded);

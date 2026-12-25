@@ -36,6 +36,16 @@ class FakeAdsBackend implements AdsBackend {
     return true;
   }
 
+  int appOpens = 0;
+  bool appOpenReady = true;
+  @override
+  Future<bool> prepareAppOpen() async => appOpenReady;
+  @override
+  Future<bool> showAppOpen() async {
+    appOpens++;
+    return true;
+  }
+
   @override
   Future<bool> showRewarded() async {
     rewardedShown++;
@@ -67,9 +77,9 @@ void main() {
     late DateTime now;
     var speaking = false;
 
-    AdsController make({bool consent = true}) {
-      values = {};
-      settings = ValueNotifier(const AppSettings({}));
+    AdsController make({bool consent = true, Map<String, String>? stored}) {
+      values = {...?stored};
+      settings = ValueNotifier(AppSettings(Map.of(values)));
       backend = FakeAdsBackend(consent: consent);
       speaking = false;
       return AdsController(
@@ -110,6 +120,61 @@ void main() {
       expect(ads.bannersVisible.value, isFalse);
       expect(ads.adFreeUntil, now.add(const Duration(hours: 24)));
       expect(await ads.maybeShowInterstitial(), isFalse);
+      ads.dispose();
+    });
+
+    test('app open ad: not on the first launch, then on every open', () async {
+      now = DateTime(2026, 12, 1, 10);
+      var ads = make();
+      await ads.start();
+      expect(backend.appOpens, 0, reason: 'first launch (onboarding)');
+      ads.onBackground();
+      now = now.add(const Duration(minutes: 5));
+      expect(await ads.onForeground(), isFalse, reason: 'still the first session');
+      ads.dispose();
+
+      // A later start of the app.
+      final first = values[SettingKeys.adsFirstLaunchMs]!;
+      ads = make(stored: {SettingKeys.adsFirstLaunchMs: first});
+      await ads.start();
+      expect(backend.appOpens, 1, reason: 'shown when the app opens');
+      now = now.add(const Duration(days: 2));
+
+      // Back after a short switch: no ad.
+      ads.onBackground();
+      now = now.add(const Duration(seconds: 10));
+      expect(await ads.onForeground(), isFalse);
+      // Back after a while: ad.
+      ads.onBackground();
+      now = now.add(const Duration(minutes: 2));
+      expect(await ads.onForeground(), isTrue);
+      expect(backend.appOpens, 2);
+      expect(await ads.maybeShowInterstitial(), isFalse, reason: 'gap after app open ad');
+
+      // Back from a system screen the app opened: no ad.
+      ads.skipNextReturn();
+      ads.onBackground();
+      now = now.add(const Duration(minutes: 2));
+      expect(await ads.onForeground(), isFalse);
+
+      // Not while an announcement is playing, nor when no ad loaded.
+      speaking = true;
+      ads.onBackground();
+      now = now.add(const Duration(minutes: 2));
+      expect(await ads.onForeground(), isFalse);
+      speaking = false;
+      backend.appOpenReady = false;
+      ads.onBackground();
+      now = now.add(const Duration(minutes: 2));
+      expect(await ads.onForeground(), isFalse);
+      backend.appOpenReady = true;
+
+      // Not while ad-free after a rewarded video.
+      expect(await ads.watchRewarded(), isTrue);
+      ads.onBackground();
+      now = now.add(const Duration(minutes: 2));
+      expect(await ads.onForeground(), isFalse);
+      expect(backend.appOpens, 2);
       ads.dispose();
     });
 

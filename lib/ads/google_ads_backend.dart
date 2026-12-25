@@ -14,6 +14,9 @@ import 'ads_backend.dart';
 class GoogleAdsBackend implements AdsBackend {
   InterstitialAd? _interstitial;
   RewardedAd? _rewarded;
+  AppOpenAd? _appOpen;
+  DateTime? _appOpenLoadedAt;
+  Completer<bool>? _appOpenLoading;
   final ValueNotifier<bool> _rewardedReady = ValueNotifier(false);
   bool _started = false;
   int _interstitialRetry = 0;
@@ -101,6 +104,62 @@ class GoogleAdsBackend implements AdsBackend {
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
         _loadInterstitial();
+        if (!closed.isCompleted) closed.complete(false);
+      },
+    );
+    ad.show();
+    return closed.future;
+  }
+
+  /// App open ads expire after 4 hours (Google's guidance).
+  bool get _appOpenFresh =>
+      _appOpen != null &&
+      DateTime.now().difference(_appOpenLoadedAt!) < const Duration(hours: 4);
+
+  @override
+  Future<bool> prepareAppOpen() {
+    if (!_started) return Future.value(false);
+    if (_appOpenFresh) return Future.value(true);
+    _appOpen?.dispose();
+    _appOpen = null;
+    final pending = _appOpenLoading;
+    if (pending != null) return pending.future;
+    final loading = _appOpenLoading = Completer<bool>();
+    AppOpenAd.load(
+      adUnitId: AdConfig.appOpenId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          _appOpen = ad;
+          _appOpenLoadedAt = DateTime.now();
+          _appOpenLoading = null;
+          loading.complete(true);
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('App open ad failed to load: $error');
+          _appOpenLoading = null;
+          loading.complete(false);
+        },
+      ),
+    );
+    return loading.future;
+  }
+
+  @override
+  Future<bool> showAppOpen() {
+    final ad = _appOpen;
+    if (ad == null || !_appOpenFresh) return Future.value(false);
+    _appOpen = null;
+    final closed = Completer<bool>();
+    ad.fullScreenContentCallback = FullScreenContentCallback<AppOpenAd>(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        prepareAppOpen(); // ready for the next open
+        if (!closed.isCompleted) closed.complete(true);
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        ad.dispose();
+        prepareAppOpen();
         if (!closed.isCompleted) closed.complete(false);
       },
     );

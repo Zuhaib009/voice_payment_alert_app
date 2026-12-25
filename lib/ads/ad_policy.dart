@@ -30,6 +30,9 @@ class AdState {
 /// * Full-screen video: only at a natural break, at least [minInterval]
 ///   apart, at most [maxPerDay] per day, never in the first [installGrace]
 ///   after install, never while ad-free.
+/// * App open ad: each time the app is started or brought back after at
+///   least [appOpenAfterBackground] away, except on the very first launch
+///   (onboarding) and while ad-free.
 /// * Rewarded video: whenever the user asks; removes all ads for
 ///   [adFreeReward].
 class AdPolicy {
@@ -38,6 +41,7 @@ class AdPolicy {
     this.maxPerDay = 6,
     this.installGrace = const Duration(hours: 24),
     this.adFreeReward = const Duration(hours: 24),
+    this.appOpenAfterBackground = const Duration(seconds: 30),
   });
 
   /// Rules for test builds (debug/profile, Google test ads): no 24-hour
@@ -47,6 +51,7 @@ class AdPolicy {
     minInterval: Duration(seconds: 30),
     maxPerDay: 100,
     installGrace: Duration.zero,
+    appOpenAfterBackground: Duration(seconds: 5),
   );
 
   /// The rules the app uses: [testing] in debug/profile, normal in release.
@@ -56,6 +61,7 @@ class AdPolicy {
   final int maxPerDay;
   final Duration installGrace;
   final Duration adFreeReward;
+  final Duration appOpenAfterBackground;
 
   static int dayKey(DateTime t) => t.year * 10000 + t.month * 100 + t.day;
 
@@ -80,6 +86,11 @@ class AdPolicy {
     }
     return shownToday(s, now) < maxPerDay;
   }
+
+  /// App open ad allowed: not ad-free and not the install's first session
+  /// ([firstSession]: ads were first set up during this run of the app).
+  bool canShowAppOpen(AdState s, DateTime now, {required bool firstSession}) =>
+      !firstSession && s.firstLaunchMs != 0 && !isAdFree(s, now);
 
   /// Counters after a full-screen ad was shown at [now].
   AdState afterInterstitial(AdState s, DateTime now) => AdState(

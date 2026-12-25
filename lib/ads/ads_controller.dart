@@ -34,6 +34,11 @@ class AdsController {
 
   bool _started = false;
   bool _showingFullScreen = false;
+
+  /// Ads were first set up during this run (onboarding): no app open ad.
+  bool _firstSession = false;
+  DateTime? _backgroundSince;
+  bool _skipNextReturn = false;
   Timer? _adFreeTimer;
 
   /// Values written here, until the settings stream catches up (it updates
@@ -69,6 +74,7 @@ class AdsController {
     if (_started || backend is NoAdsBackend) return;
     _started = true;
     if (state.firstLaunchMs == 0) {
+      _firstSession = true;
       await _store(SettingKeys.adsFirstLaunchMs, _clock().millisecondsSinceEpoch);
     }
     bool ok;
@@ -81,6 +87,63 @@ class AdsController {
     available.value = ok;
     _settings.addListener(_refresh);
     _refresh();
+    // The app was just opened.
+    if (ok) await _showAppOpen(wait: const Duration(seconds: 6));
+  }
+
+  /// The app went to the background.
+  void onBackground() {
+    // A full-screen ad covering the app is not leaving it.
+    if (_showingFullScreen) return;
+    _backgroundSince ??= _clock();
+  }
+
+  /// The app came back to the foreground: shows an app open ad if it was
+  /// away long enough (not after a system screen the app itself opened).
+  Future<bool> onForeground() async {
+    final since = _backgroundSince;
+    _backgroundSince = null;
+    final skip = _skipNextReturn;
+    _skipNextReturn = false;
+    if (since == null || skip || !_started) return false;
+    if (_clock().difference(since) < policy.appOpenAfterBackground) return false;
+    return _showAppOpen(wait: const Duration(seconds: 3));
+  }
+
+  /// The app is about to open a system screen (settings, permission dialog).
+  void skipNextReturn() => _skipNextReturn = true;
+
+  /// Shows an app open ad if allowed and one is ready within [wait] (an ad
+  /// that loads later is kept for the next open instead of popping up
+  /// while the user is already busy).
+  Future<bool> _showAppOpen({required Duration wait}) async {
+    if (!available.value || _showingFullScreen) return false;
+    if (!policy.canShowAppOpen(state, _clock(), firstSession: _firstSession)) {
+      return false;
+    }
+    bool ready;
+    try {
+      ready = await backend.prepareAppOpen().timeout(wait);
+    } catch (_) {
+      ready = false;
+    }
+    if (!ready || _showingFullScreen) return false;
+    try {
+      if (await _isSpeaking()) return false;
+    } catch (_) {
+      return false;
+    }
+    _showingFullScreen = true;
+    try {
+      final shown = await backend.showAppOpen();
+      if (shown) {
+        // Keeps the in-app full-screen ad from following right after.
+        await _store(SettingKeys.adsLastInterstitialMs, _clock().millisecondsSinceEpoch);
+      }
+      return shown;
+    } finally {
+      _showingFullScreen = false;
+    }
   }
 
   void _refresh() {

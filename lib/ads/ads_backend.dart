@@ -15,6 +15,12 @@ abstract class AdsBackend {
   /// if none was ready.
   Future<bool> showInterstitial();
 
+  /// Loads an app open ad unless a fresh one is ready. True once one is ready.
+  Future<bool> prepareAppOpen();
+
+  /// Shows the ready app open ad; completes when it is closed. False if none.
+  Future<bool> showAppOpen();
+
   /// Shows a rewarded video; true if the user watched enough to earn it.
   Future<bool> showRewarded();
 
@@ -40,6 +46,12 @@ class NoAdsBackend implements AdsBackend {
 
   @override
   Future<bool> showInterstitial() async => false;
+
+  @override
+  Future<bool> prepareAppOpen() async => false;
+
+  @override
+  Future<bool> showAppOpen() async => false;
 
   @override
   Future<bool> showRewarded() async => false;
